@@ -52,6 +52,7 @@ dependencies:
   screen_brightness: 2.1.1
   wakelock_plus: 1.2.8
   uuid: 4.6.0
+  web: 1.1.1 # browser database and locks (*_web.dart)
   api_client:
     path: packages/api_client
 
@@ -84,6 +85,16 @@ flutter:
   generate: true
 
   fonts:
+    # Flutter's browser engine falls back to Roboto: bundled so it is never
+    # fetched from Google's servers.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf

@@ -1,10 +1,10 @@
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/common.dart';
 
 import '../util/search_fold.dart';
 
 /// Registers the SQL helpers used by search. Pass as `setup:` to every
 /// `NativeDatabase`. Top-level on purpose: it runs in the background isolate.
-void registerSearchFunctions(Database db) {
+void registerSearchFunctions(CommonDatabase db) {
   db.createFunction(
     functionName: 'fold_search',
     argumentCount: const AllowedArgumentCount(1),

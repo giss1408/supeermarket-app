@@ -908,5 +908,13 @@
   "errorWeakPassword": "Mot de passe trop simple : choisissez-en un autre.",
   "@errorWeakPassword": {
     "description": "Weak password"
+  },
+  "webStorageMemoryOnly": "Votre navigateur ne garde pas les données : vos listes seront perdues à la fermeture de cet onglet.",
+  "@webStorageMemoryOnly": {
+    "description": "Web: le navigateur ne peut rien enregistrer."
+  },
+  "webStorageOtherTab": "L'application est déjà ouverte dans un autre onglet. Fermez-le, puis rechargez cette page.",
+  "@webStorageOtherTab": {
+    "description": "Web: stockage non partageable, deuxième onglet."
   }
 }

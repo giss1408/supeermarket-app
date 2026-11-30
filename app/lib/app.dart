@@ -9,6 +9,7 @@ import 'core/router/app_router.dart';
 import 'core/sync/sync_coordinator.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/brand.dart';
+import 'core/ui/web_storage_gate.dart';
 
 class SupermarketApp extends ConsumerStatefulWidget {
   const SupermarketApp({super.key});
@@ -42,6 +43,7 @@ class _SupermarketAppState extends ConsumerState<SupermarketApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(appRouterProvider),
+      builder: (context, child) => WebStorageGate(child: child!),
     );
   }
 }

@@ -1,13 +1,6 @@
-import 'dart:io';
-
-import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'app_database.dart';
-import 'search_functions.dart';
 import 'daos/card_dao.dart';
 import 'daos/lists_dao.dart';
 import 'daos/outbox_dao.dart';
@@ -15,19 +8,25 @@ import 'daos/payment_dao.dart';
 import 'daos/public_dao.dart';
 import 'daos/stores_dao.dart';
 import 'daos/sync_meta_dao.dart';
+import 'open_connection.dart';
+import 'storage_safety.dart';
 
-QueryExecutor openConnection() => LazyDatabase(() async {
-      final dir = await getApplicationSupportDirectory();
-      final file = File(p.join(dir.path, 'supermarket.sqlite'));
-      return NativeDatabase.createInBackground(
-        file,
-        setup: registerSearchFunctions,
-      );
-    });
+/// What the browser's storage can promise (always safe on phones).
+final webStorageProvider =
+    StateProvider<StorageSafety>((ref) => StorageSafety.safe);
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase(openConnection());
-  ref.onDispose(db.close);
+  var disposed = false;
+  final db = AppDatabase(openConnection(
+    // Deferred: the database can open while a provider is being built.
+    onStorage: (safety) => Future.microtask(() {
+      if (!disposed) ref.read(webStorageProvider.notifier).state = safety;
+    }),
+  ));
+  ref.onDispose(() {
+    disposed = true;
+    db.close();
+  });
   return db;
 });
 
