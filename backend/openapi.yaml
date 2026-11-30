@@ -6,6 +6,35 @@ info:
     sent as ''Authorization: Bearer <token>''. Every error response uses the standard
     shape {code, detail, fields}.'
 paths:
+  /api/v1/app-config:
+    get:
+      operationId: app_config_retrieve
+      parameters:
+      - in: query
+        name: app
+        schema:
+          type: string
+      - in: query
+        name: platform
+        schema:
+          type: string
+      tags:
+      - app-config
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientConfig'
+          description: ''
+        default:
+          description: Error in the standard shape
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/auth/register:
     post:
       operationId: auth_register_create
@@ -1575,6 +1604,22 @@ components:
       - id
       - name
       - slug
+    ClientConfig:
+      type: object
+      properties:
+        min_build:
+          type: integer
+        update_url:
+          type: string
+          nullable: true
+        features:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - features
+      - min_build
+      - update_url
     FlyerDetail:
       type: object
       properties:

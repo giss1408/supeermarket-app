@@ -5,6 +5,8 @@ from typing import Any
 
 import dj_database_url
 
+from common.app_config import parse_app_config
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Dev-only fallback; production settings reject it.
@@ -14,6 +16,10 @@ DEBUG = False
 ALLOWED_HOSTS = [
     h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost").split(",") if h.strip()
 ]
+
+# What the installed app asks at startup (minimum build, feature switches): JSON, see
+# common/app_config.py. A bad value stops the start.
+APP_CONFIG = parse_app_config(os.environ.get("APP_CONFIG", ""))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
