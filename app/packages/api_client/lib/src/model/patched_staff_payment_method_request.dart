@@ -29,6 +29,7 @@ class PatchedStaffPaymentMethodRequest {
     name: r'provider',
     required: false,
     includeIfNull: false,
+    unknownEnumValue: ProviderEnum.unknownDefaultOpenApi,
   )
   final ProviderEnum? provider;
 

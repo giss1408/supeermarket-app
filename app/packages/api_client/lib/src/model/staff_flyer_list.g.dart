@@ -31,7 +31,9 @@ StaffFlyerList _$StaffFlyerListFromJson(Map<String, dynamic> json) =>
           validTo:
               $checkedConvert('valid_to', (v) => DateTime.parse(v as String)),
           status: $checkedConvert(
-              'status', (v) => $enumDecode(_$StatusEnumEnumMap, v)),
+              'status',
+              (v) => $enumDecode(_$StatusEnumEnumMap, v,
+                  unknownValue: StatusEnum.unknownDefaultOpenApi)),
           coverImage: $checkedConvert('cover_image', (v) => v as String?),
           offerCount: $checkedConvert('offer_count', (v) => (v as num).toInt()),
         );
@@ -59,4 +61,5 @@ Map<String, dynamic> _$StaffFlyerListToJson(StaffFlyerList instance) =>
 const _$StatusEnumEnumMap = {
   StatusEnum.draft: 'draft',
   StatusEnum.published: 'published',
+  StatusEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };

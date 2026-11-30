@@ -11,6 +11,37 @@ Map<String, dynamic> fixture(String name) {
 }
 
 void main() {
+  // An installed app must keep working when the server learns a new value.
+  group('a value this build does not know still parses', () {
+    test('role', () {
+      final me = Me.fromJson(
+          {'id': 1, 'email': 'a@example.ci', 'role': 'regional_manager'});
+      expect(me.role, RoleEnum.unknownDefaultOpenApi);
+    });
+
+    test('flyer status', () {
+      final flyer = StaffFlyerList.fromJson({
+        'id': 1,
+        'title': 'x',
+        'valid_from': '2026-11-01',
+        'valid_to': '2026-11-08',
+        'status': 'scheduled',
+        'cover_image': null,
+        'offer_count': 0,
+      });
+      expect(flyer.status, StatusEnum.unknownDefaultOpenApi);
+    });
+
+    test('payment provider', () {
+      final method = PaymentMethod.fromJson({
+        'provider': 'moov_money',
+        'phone_number': '+2250102030405',
+        'updated_at': '2026-11-01T10:00:00Z',
+      });
+      expect(method.provider, ProviderEnum.unknownDefaultOpenApi);
+    });
+  });
+
   group('fixtures parse with the generated models', () {
     test('flyers_current', () {
       final flyer = FlyerDetail.fromJson(fixture('flyers_current'));

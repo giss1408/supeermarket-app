@@ -7,6 +7,7 @@ import 'package:api_client/src/auth/api_key_auth.dart';
 import 'package:api_client/src/auth/basic_auth.dart';
 import 'package:api_client/src/auth/bearer_auth.dart';
 import 'package:api_client/src/auth/oauth.dart';
+import 'package:api_client/src/api/app_config_api.dart';
 import 'package:api_client/src/api/auth_api.dart';
 import 'package:api_client/src/api/categories_api.dart';
 import 'package:api_client/src/api/flyers_api.dart';
@@ -76,6 +77,12 @@ class ApiClient {
               as ApiKeyAuthInterceptor)
           .apiKeys[name] = apiKey;
     }
+  }
+
+  /// Get AppConfigApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AppConfigApi getAppConfigApi() {
+    return AppConfigApi(dio);
   }
 
   /// Get AuthApi instance, base route and serializer can be overridden by a given but be careful,

@@ -2,6 +2,7 @@ analysis_options.yaml
 build.yaml
 lib/api_client.dart
 lib/src/api.dart
+lib/src/api/app_config_api.dart
 lib/src/api/auth_api.dart
 lib/src/api/categories_api.dart
 lib/src/api/flyers_api.dart
@@ -18,6 +19,7 @@ lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/deserialize.dart
 lib/src/model/category.dart
+lib/src/model/client_config.dart
 lib/src/model/error_response.dart
 lib/src/model/flyer_detail.dart
 lib/src/model/flyer_list.dart

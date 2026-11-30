@@ -18,7 +18,9 @@ StaffPaymentMethod _$StaffPaymentMethodFromJson(Map<String, dynamic> json) =>
         final val = StaffPaymentMethod(
           id: $checkedConvert('id', (v) => (v as num).toInt()),
           provider: $checkedConvert(
-              'provider', (v) => $enumDecode(_$ProviderEnumEnumMap, v)),
+              'provider',
+              (v) => $enumDecode(_$ProviderEnumEnumMap, v,
+                  unknownValue: ProviderEnum.unknownDefaultOpenApi)),
           phoneNumber: $checkedConvert('phone_number', (v) => v as String),
           displayName: $checkedConvert('display_name', (v) => v as String?),
           instructions: $checkedConvert('instructions', (v) => v as String?),
@@ -51,4 +53,5 @@ const _$ProviderEnumEnumMap = {
   ProviderEnum.wave: 'wave',
   ProviderEnum.orangeMoney: 'orange_money',
   ProviderEnum.mtnMomo: 'mtn_momo',
+  ProviderEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };

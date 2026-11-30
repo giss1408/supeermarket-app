@@ -32,9 +32,9 @@ final class Failed extends PaymentRefreshResult {
 /// place, so [refresh] has NO TTL: every call goes to the network.
 ///
 /// The request goes through the app's Dio on the generated client's path
-/// instead of `PaymentMethodsApi`: the generated client rejects the whole
-/// page when ONE item has an unknown provider, while an unknown provider must
-/// only be skipped.
+/// instead of `PaymentMethodsApi`: an unknown provider must be skipped, never
+/// shown. (The generated client would hand it over as
+/// `unknownDefaultOpenApi`, without the name the server sent.)
 class PaymentRepository {
   PaymentRepository({
     required Dio dio,
