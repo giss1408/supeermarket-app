@@ -64,6 +64,19 @@ void main() {
       expect(env.location, Routes.pay);
     });
 
+    screenTest('card_and_payment_numbers_can_be_switched_off_by_the_server',
+        (t) async {
+      final env = await AccountEnv.create(t);
+      await env.signIn(1);
+      await env.pump(t);
+      expect(find.text('Ma carte de fidélité'), findsOneWidget);
+      expect(find.text('Payer par mobile money'), findsOneWidget);
+      await env.pump(t, off: {'card', 'payment_numbers'});
+      expect(find.text('Ma carte de fidélité'), findsNothing);
+      expect(find.text('Payer par mobile money'), findsNothing);
+      expect(find.text('Se déconnecter'), findsOneWidget);
+    });
+
     screenTest('signed_in_shows_name_email_and_tiles', (t) async {
       final env = await AccountEnv.create(t);
       await env.signIn(1);

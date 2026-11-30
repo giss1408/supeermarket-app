@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/db/app_database.dart';
+import '../../../core/remote_config.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/skeleton.dart';
@@ -164,13 +165,15 @@ class _StoreDetailScreenState extends ConsumerState<StoreDetailScreen> {
           const SizedBox(height: 8),
           for (var d = 0; d < 7; d++) _hoursRow(l, data.hours, d, now),
         ],
-        const SizedBox(height: 24),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-          onPressed: () => context.push(Routes.pay),
-          icon: const Icon(Icons.payments_outlined),
-          label: Text(l.storePay),
-        ),
+        if (RemoteConfigScope.of(context).isEnabled('payment_numbers')) ...[
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => context.push(Routes.pay),
+            icon: const Icon(Icons.payments_outlined),
+            label: Text(l.storePay),
+          ),
+        ],
       ],
     );
   }
