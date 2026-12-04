@@ -16,7 +16,7 @@ Pending sub-projects:
 2. Customer app: multi-retailer browsing.
 3. Retailer publishing UI / staff mode in the app (own spec and plan).
 
-## Offers home, unit price (2026-12-04): done on `platform/lidl-style-offers`, not committed
+## Offers home, unit price (2026-12-04): merged, not deployed
 This week / next week, days left, shortcuts, top deals, categories, discount percent, price per kg or litre.
 Design: `docs/superpowers/specs/2026-12-04-offers-home-design.md`. Products need `size_quantity` and
 `size_unit` for the unit price (staff API or admin; the CSV import does not carry them). Later: coupons and
