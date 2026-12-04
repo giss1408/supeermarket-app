@@ -1,6 +1,8 @@
 import 'package:api_client/api_client.dart';
 import 'package:dio/dio.dart';
 
+import '../web_tabs/cross_tab.dart';
+
 import 'auth_service_client.dart';
 import 'auth_session_guard.dart';
 import 'token_store.dart';
@@ -29,8 +31,11 @@ bool isAuthEndpoint(RequestOptions o) {
 }
 
 class _RefreshFailed implements Exception {
-  _RefreshFailed(this.error, {required this.expired});
+  _RefreshFailed(this.error, {required this.expired, this.signOut = false});
   final DioException? error;
+
+  /// The current session's own token was rejected.
+  final bool signOut;
 
   /// True when the server definitively rejected the refresh token.
   final bool expired;
@@ -51,7 +56,14 @@ class AuthInterceptor extends Interceptor {
     required this.guard,
     required this.onSessionExpired,
     this.authService,
-  });
+    CrossTab? tabs,
+    this.isStale,
+  }) : tabs = tabs ?? LocalCrossTab();
+
+  final CrossTab tabs;
+
+  /// True when another tab changed the account: this tab's token is not to be used.
+  final bool Function()? isStale;
 
   /// When set, tokens are renewed at the platform auth service instead of the API's own `/auth/refresh`.
   final AuthServiceClient? authService;
@@ -74,6 +86,13 @@ class AuthInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     options.extra[authEpochKey] = guard.epoch;
+    if (!isAuthEndpoint(options) && (isStale?.call() ?? false)) {
+      handler.reject(
+        DioException(requestOptions: options, type: DioExceptionType.cancel),
+      );
+      tabs.reload();
+      return;
+    }
     final access = tokens.value;
     if (access != null && !isAuthEndpoint(options)) {
       options.headers['Authorization'] = 'Bearer $access';
@@ -146,7 +165,18 @@ class AuthInterceptor extends Interceptor {
     return future;
   }
 
+  /// One renewal at a time across tabs: each one reads the token the previous one stored, so a used token is never presented again.
   Future<String> _doRefresh(int epoch0) async {
+    try {
+      return await tabs.exclusive(sessionLock, () => _renew(epoch0));
+    } on _RefreshFailed catch (f) {
+      // Outside the lock: signing out takes it too.
+      if (f.signOut) await onSessionExpired(epoch0);
+      rethrow;
+    }
+  }
+
+  Future<String> _renew(int epoch0) async {
     final sentRefresh = await store.readRefresh();
     if (sentRefresh == null) throw _RefreshFailed(null, expired: false);
     final ({String access, String refresh}) result;
@@ -170,8 +200,7 @@ class AuthInterceptor extends Interceptor {
       // Only the session that sent the token may be expired by its
       // rejection; a stale answer after a sign-out/switch is ignored.
       if (rejected && guard.epoch == epoch0) {
-        await onSessionExpired(epoch0);
-        throw _RefreshFailed(e, expired: true);
+        throw _RefreshFailed(e, expired: true, signOut: true);
       }
       throw _RefreshFailed(e, expired: rejected);
     }

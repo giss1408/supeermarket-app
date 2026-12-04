@@ -10,6 +10,8 @@ import '../db/app_database.dart';
 import '../db/database_provider.dart';
 import '../errors/app_error.dart';
 import '../util/clock.dart';
+import '../web_tabs/cross_tab.dart';
+import '../web_tabs/cross_tab_factory.dart';
 import 'connectivity_monitor.dart';
 import 'lists_api.dart';
 import 'lists_puller.dart';
@@ -62,8 +64,10 @@ class SyncCoordinator with WidgetsBindingObserver {
     required void Function(SyncRejection) onRejection,
     void Function(SyncStatus)? onStatus,
     int Function()? readEpoch,
+    CrossTab? tabs,
     this.observeLifecycle = true,
   })  : _db = db,
+        _tabs = tabs ?? LocalCrossTab(),
         _clock = clock,
         _apiFactory = api,
         _onRejection = onRejection,
@@ -73,6 +77,7 @@ class SyncCoordinator with WidgetsBindingObserver {
         _readEpoch = readEpoch;
 
   final AppDatabase _db;
+  final CrossTab _tabs;
   final ConnectivityMonitor _connectivity;
   final Session Function() _readSession;
   final void Function(SyncStatus)? _onStatus;
@@ -182,7 +187,11 @@ class SyncCoordinator with WidgetsBindingObserver {
     return future;
   }
 
-  Future<void> _run(bool force) async {
+  /// One pass at a time across tabs, which share the database and its outbox.
+  Future<void> _run(bool force) =>
+      _tabs.exclusive(syncLock, () => _pass(force));
+
+  Future<void> _pass(bool force) async {
     final session = _readSession();
     if (session is! SignedIn) return;
     final userId = session.user.id;
@@ -277,6 +286,7 @@ final syncCoordinatorProvider = Provider<SyncCoordinator>((ref) {
     connectivity: ref.watch(connectivityMonitorProvider),
     readSession: () => ref.read(sessionProvider),
     readEpoch: () => ref.read(authSessionGuardProvider).epoch,
+    tabs: ref.watch(crossTabProvider),
     onRejection: (r) {
       if (!sink.isClosed) sink.add(r);
     },

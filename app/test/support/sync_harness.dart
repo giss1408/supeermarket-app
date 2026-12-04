@@ -7,6 +7,7 @@ import 'package:supermarket_app/core/db/app_database.dart';
 import 'package:supermarket_app/core/sync/connectivity_monitor.dart';
 import 'package:supermarket_app/core/sync/outbox_pusher.dart';
 import 'package:supermarket_app/core/sync/sync_coordinator.dart';
+import 'package:supermarket_app/core/web_tabs/cross_tab.dart';
 import 'package:supermarket_app/features/lists/data/lists_repository.dart';
 
 import '../core/db/test_db.dart';
@@ -33,6 +34,7 @@ class SyncHarness {
     FakeListsApi? api,
     AppDatabase? db,
     Session? session,
+    CrossTab? tabs,
   })  : now = now ?? DateTime.utc(2026, 10, 29, 8),
         api = api ?? FakeListsApi(),
         db = db ?? createTestDb(),
@@ -52,6 +54,7 @@ class SyncHarness {
       readSession: () => this.session,
       onRejection: rejections.add,
       observeLifecycle: false,
+      tabs: tabs,
     );
     addTearDown(coordinator.dispose);
   }

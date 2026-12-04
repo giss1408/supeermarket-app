@@ -7,6 +7,8 @@ import '../db/daos/sync_meta_keys.dart' as keys;
 import '../db/database_provider.dart';
 import '../errors/app_error.dart';
 import '../errors/error_mapper.dart';
+import '../web_tabs/cross_tab.dart';
+import '../web_tabs/cross_tab_factory.dart';
 import 'auth_service_client.dart';
 import 'auth_session_guard.dart';
 import 'session.dart';
@@ -34,6 +36,22 @@ class SessionController extends Notifier<Session> {
   Session build() => const Guest();
 
   AuthSessionGuard get _guard => ref.read(authSessionGuardProvider);
+  CrossTab get _tabs => ref.read(crossTabProvider);
+
+  /// Session changes this tab is making itself: meanwhile the owner and [state] legitimately differ.
+  int _changing = 0;
+
+  /// Signed in here, but another tab has since changed the account.
+  bool get isStale =>
+      _changing == 0 &&
+      state is SignedIn &&
+      mustReload(state, _tabs.readOwner());
+
+  Future<T> _change<T>(Future<T> Function() body) =>
+      _tabs.exclusive(sessionLock, () {
+        _changing++;
+        return _guard.exclusive(body).whenComplete(() => _changing--);
+      });
 
   /// The auth service, or null in the original e-mail mode.
   AuthServiceClient? get _auth => ref.read(authServiceProvider);
@@ -59,8 +77,9 @@ class SessionController extends Notifier<Session> {
       if (refresh == null) return; // stays Guest
       final stored = await _store.readUser();
       if (stored != null) {
-        await _guard.exclusive(() async {
+        await _change(() async {
           if (_guard.epoch != epoch0) return;
+          _tabs.writeOwner(stored.id);
           final db = ref.read(appDatabaseProvider);
           final last = await db.syncMetaDao.get(keys.lastUserId);
           // A crash during an account switch must never expose another
@@ -79,29 +98,39 @@ class SessionController extends Notifier<Session> {
     }
     // Token but no stored user: online restore.
     try {
-      final refresh = await _store.readRefresh();
-      if (refresh == null) return;
-      final ({String access, String refresh}) pair;
-      if (_auth != null) {
-        final t = await _authCall(() => _auth!.refresh(refresh));
-        pair = (access: t.access, refresh: t.refresh);
-      } else {
-        final p = await _guard_(
-          () async => (await ref
-                  .read(bareApiClientProvider)
-                  .getAuthApi()
-                  .authRefreshCreate(
-                    tokenRefreshRequest: TokenRefreshRequest(refresh: refresh),
-                  ))
-              .data,
-        );
-        pair = (access: p.access, refresh: p.refresh);
-      }
-      final user = await _fetchMe(pair.access);
+      final renewed = await _tabs.exclusive(sessionLock, () async {
+        final refresh = await _store.readRefresh();
+        if (refresh == null) return null;
+        final ({String access, String refresh}) pair;
+        if (_auth != null) {
+          final t = await _authCall(() => _auth!.refresh(refresh));
+          pair = (access: t.access, refresh: t.refresh);
+        } else {
+          final p = await _guard_(
+            () async => (await ref
+                    .read(bareApiClientProvider)
+                    .getAuthApi()
+                    .authRefreshCreate(
+                      tokenRefreshRequest:
+                          TokenRefreshRequest(refresh: refresh),
+                    ))
+                .data,
+          );
+          pair = (access: p.access, refresh: p.refresh);
+        }
+        // Stored at once: another tab must never present the token just used.
+        await _guard.exclusive(() async {
+          if (_guard.epoch == epoch0) await _store.writeRefresh(pair.refresh);
+        });
+        return pair;
+      });
+      if (renewed == null) return;
+      final user = await _fetchMe(renewed.access);
       if (_guard.epoch != epoch0) return;
       // _establish invalidates synchronously on entry, so no other mutation
       // can slip in between the check above and it.
-      await _establish(refresh: pair.refresh, access: pair.access, user: user);
+      await _establish(
+          refresh: renewed.refresh, access: renewed.access, user: user);
     } on Object {
       await _failRestore(epoch0);
     }
@@ -109,9 +138,10 @@ class SessionController extends Notifier<Session> {
 
   Future<void> _failRestore(int epoch0) async {
     try {
-      await _guard.exclusive(() async {
+      await _change(() async {
         // A newer session (sign-in/out) owns the store now.
         if (_guard.epoch != epoch0) return;
+        _tabs.writeOwner(null);
         await _store.clear();
         _access = null;
         state = const Guest();
@@ -247,18 +277,21 @@ class SessionController extends Notifier<Session> {
     // Refreshes in flight must not write back after this point.
     _guard.invalidate();
     try {
-      final refresh = await _store.readRefresh();
-      if (refresh != null) {
-        if (_auth != null) {
-          await _auth!.logout(refresh).timeout(_logoutTimeout);
-        } else {
-          await ref
-              .read(bareApiClientProvider)
-              .getAuthApi()
-              .authLogoutCreate(logoutRequest: LogoutRequest(refresh: refresh))
-              .timeout(_logoutTimeout);
+      await _tabs.exclusive(sessionLock, () async {
+        final refresh = await _store.readRefresh();
+        if (refresh != null) {
+          if (_auth != null) {
+            await _auth!.logout(refresh).timeout(_logoutTimeout);
+          } else {
+            await ref
+                .read(bareApiClientProvider)
+                .getAuthApi()
+                .authLogoutCreate(
+                    logoutRequest: LogoutRequest(refresh: refresh))
+                .timeout(_logoutTimeout);
+          }
         }
-      }
+      });
     } on Object {
       // Best effort: offline or server errors never block sign-out.
     }
@@ -276,6 +309,7 @@ class SessionController extends Notifier<Session> {
     required int epoch,
     required String userId,
   }) {
+    if (isStale) return Future<bool>.value(false);
     return _guard.exclusive(() async {
       final current = state;
       if (_guard.epoch != epoch ||
@@ -309,7 +343,8 @@ class SessionController extends Notifier<Session> {
 
   Future<void> _clearLocal() {
     _guard.invalidate(); // synchronous, before the first await
-    return _guard.exclusive(() async {
+    return _change(() async {
+      _tabs.writeOwner(null); // first: other tabs stop before data changes
       _access = null;
       try {
         await _store.clear();
@@ -340,8 +375,10 @@ class SessionController extends Notifier<Session> {
     required SessionUser user,
   }) {
     final epoch = _guard.invalidate(); // synchronous, before the first await
-    return _guard.exclusive(() async {
+    return _change(() async {
       if (_guard.epoch != epoch) throw const UnknownError('superseded');
+      final prevOwner = _tabs.readOwner();
+      _tabs.writeOwner(user.id); // first, before the database or the store
       final prevRefresh = await _store.readRefresh();
       final prevUser = await _store.readUser();
       try {
@@ -352,6 +389,7 @@ class SessionController extends Notifier<Session> {
         await _store.writeRefresh(refresh);
         await _store.writeUser(user);
       } on Object catch (e) {
+        _tabs.writeOwner(prevOwner);
         try {
           await _store.clear();
           if (prevRefresh != null) await _store.writeRefresh(prevRefresh);

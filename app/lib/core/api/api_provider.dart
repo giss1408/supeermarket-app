@@ -8,6 +8,7 @@ import '../auth/auth_session_guard.dart';
 import '../auth/session_controller.dart';
 import '../auth/token_store.dart';
 import '../config/app_config.dart';
+import '../web_tabs/cross_tab_factory.dart';
 
 /// Builds the app's Dio. An empty [baseUrl] (missing `API_BASE_URL`
 /// dart-define) fails loudly instead of producing a client that calls nowhere.
@@ -115,6 +116,8 @@ final dioProvider = Provider<Dio>((ref) {
       store: ref.watch(tokenStoreProvider),
       guard: ref.watch(authSessionGuardProvider),
       authService: ref.watch(authServiceProvider),
+      tabs: ref.watch(crossTabProvider),
+      isStale: () => ref.read(sessionProvider.notifier).isStale,
       onSessionExpired: (epoch) =>
           ref.read(sessionProvider.notifier).expireIfCurrent(epoch),
     ),

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supermarket_app/core/api/api_provider.dart';
@@ -82,12 +83,20 @@ const authBaseUrl = 'https://auth.test';
 
 /// Same harness with the platform auth service switched on: its Dio answers from the SAME fake adapter (paths are told apart by suffix).
 AuthHarness createAuthModeHarness(
-    {String? refresh, SessionUser? user, String? access}) {
+    {String? refresh,
+    SessionUser? user,
+    String? access,
+    InMemoryTokenStore? sharedStore,
+    List<Override> overrides = const []}) {
   final h = createAuthHarness(
     refresh: refresh,
     user: user,
     access: access,
-    overrides: [authBaseUrlProvider.overrideWithValue(authBaseUrl)],
+    sharedStore: sharedStore,
+    overrides: [
+      authBaseUrlProvider.overrideWithValue(authBaseUrl),
+      ...overrides
+    ],
   );
   h.container.read(authServiceDioProvider).httpClientAdapter = h.http;
   return h;
@@ -98,9 +107,13 @@ AuthHarness createAuthHarness({
   SessionUser? user,
   String? access,
   List<Override> overrides = const [],
+
+  /// Another tab of the same browser: the same stored sign-in.
+  InMemoryTokenStore? sharedStore,
 }) {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = createTestDb();
-  final store = InMemoryTokenStore(refresh: refresh, user: user);
+  final store = sharedStore ?? InMemoryTokenStore(refresh: refresh, user: user);
   final http = FakeAdapter();
   final container = ProviderContainer(overrides: [
     apiBaseUrlProvider.overrideWithValue(baseUrl),

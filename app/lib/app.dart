@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/auth/session_controller.dart';
+import 'core/web_tabs/cross_tab.dart';
+import 'core/web_tabs/cross_tab_factory.dart';
 import 'core/config/app_config.dart';
 import 'features/card/data/card_repository.dart';
 import 'core/router/app_router.dart';
@@ -19,9 +23,24 @@ class SupermarketApp extends ConsumerStatefulWidget {
 }
 
 class _SupermarketAppState extends ConsumerState<SupermarketApp> {
+  StreamSubscription<void>? _ownerChanges;
+
+  @override
+  void dispose() {
+    _ownerChanges?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    // Browser: another tab signed in, out or switched account: start again.
+    final tabs = ref.read(crossTabProvider);
+    _ownerChanges = tabs.ownerChanges.listen((_) {
+      if (mustReload(ref.read(sessionProvider), tabs.readOwner())) {
+        tabs.reload();
+      }
+    });
     // Restore the session without blocking the first frame; the app shows
     // content (as a guest) meanwhile. restore() never throws.
     Future<void>(() => ref.read(sessionProvider.notifier).restore());
