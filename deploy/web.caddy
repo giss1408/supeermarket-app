@@ -36,7 +36,6 @@ http://supermarket.localhost {
 		@api path /api/v1/*
 		handle @api {
 			reverse_proxy supermarket-web:8000 {
-				header_up X-Forwarded-Proto https
 				transport http {
 					keepalive 4s
 				}

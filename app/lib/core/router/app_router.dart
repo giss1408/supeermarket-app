@@ -29,6 +29,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 /// routes in the Offers branch; production code leaves it empty.
 @visibleForTesting
 GoRouter buildAppRouter({List<RouteBase> offersRoutes = const []}) {
+  // In a browser a page opened on top of another must show its own address: a
+  // reload returns to it, and the browser's back button closes it instead of
+  // leaving the site. (Phones have no address bar.)
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   return GoRouter(
     initialLocation: Routes.offers,
     errorBuilder: (context, state) => const NotFoundPage(),

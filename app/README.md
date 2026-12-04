@@ -30,6 +30,22 @@ An empty `API_BASE_URL` makes the app fail at start on purpose. A physical
 phone needs the host's LAN address in a local copy of the file; do not commit
 it. Never commit `.env*` files.
 
+## In a browser
+The same app, served on one address with its API, images and sign-in (no CORS). Locally: `http://supermarket.localhost:8080`.
+
+    bash tool/build_web.sh                                   # output: build/web
+    docker compose -f ../compose.platform.yaml up -d --build  # API and site containers
+    cp ../deploy/web.caddy  ../../platform/infra/conf.d/supermarket-web.caddy   # the web address
+    cp ../deploy/api.caddy  ../../platform/infra/conf.d/supermarket.caddy       # the phone app's address, now serving images
+    bash ../../platform/tests/test_web_hosts.sh supermarket  # what the web address lets through
+    bash ../../platform/tests/e2e_supermarket_web.sh         # journey in real Chrome
+
+- Lists and the card are kept in the browser's own SQLite database and work offline after a first online visit.
+- A browser cannot raise the screen brightness or open the location settings: the screen says what to do instead.
+- Tabs share one sign-in and one sync (Web Locks).
+- Staff and admin screens are not here: the web address does not publish `/api/v1/staff`.
+- Not checked: real phones, Safari, public hosting.
+
 ## Release checklist
 
 - [ ] `staging.json` and `prod.json` hold the real HTTPS API hosts.

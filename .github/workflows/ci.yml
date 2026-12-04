@@ -110,6 +110,9 @@ jobs:
       - run: dart format --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test --exclude-tags golden
+      # The browser-only code (tabs sharing one sign-in) runs in a real Chrome; then the web build itself.
+      - run: flutter test --platform chrome test/web
+      - run: bash tool/build_web.sh
       # Compile check only; no device or emulator is started in CI.
       - uses: actions/setup-java@v4
         with:

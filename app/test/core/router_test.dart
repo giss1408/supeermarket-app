@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +94,15 @@ void main() {
       expect(find.byType(OffersHomeScreen), findsOneWidget);
     });
   }
+
+  testWidgets('a page opened on top of another shows its own address',
+      (t) async {
+    final h = await pumpApp(t);
+    unawaited(h.router(t).push(Routes.card));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(h.router(t).routeInformationProvider.value.uri.path, Routes.card);
+  });
 
   group('tabs', () {
     testWidgets('four French tabs in order, initial tab Offres', (t) async {
