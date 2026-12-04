@@ -1,0 +1,10 @@
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+android/
+ios/
+test/
+integration_test/
+web/drift_worker.js*

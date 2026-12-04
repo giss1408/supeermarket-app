@@ -1,0 +1,32 @@
+# The API address used by the phone app. Copy to platform/infra/conf.d/supermarket.caddy and reload Caddy.
+http://supermarket-api.localhost {
+	encode zstd gzip
+	# A body whose declared size is over the limit is refused with 413 at once; request_body also cuts off chunked bodies that grow past it.
+	@too_large expression `{http.request.header.Content-Length}.size() > 0 && int({http.request.header.Content-Length}) > 6291456`
+	respond @too_large "Request too large" 413
+	request_body {
+		max_size 6MB
+	}
+	# Private routes (called by the auth service over the private network) are not published on the public hostname.
+	@private path /internal/* /api/internal/*
+	respond @private 404
+
+	# Uploaded images: the API does not serve files; the site container reads the same volume.
+	handle /media/* {
+		reverse_proxy supermarket-site:8080
+	}
+
+	reverse_proxy supermarket-web:8000 {
+		# uvicorn drops a connection idle for 5 s: drop it first, or a request sent at that moment is lost (502).
+		transport http {
+			keepalive 4s
+		}
+		health_uri /healthz
+		health_interval 5s
+		health_passes 1
+		health_headers {
+			Host supermarket-api.localhost
+			X-Forwarded-Proto https
+		}
+	}
+}

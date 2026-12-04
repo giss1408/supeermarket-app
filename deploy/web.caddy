@@ -1,0 +1,50 @@
+# The supermarket in the browser: one address for the app, its API, its images and sign-in, so no other site is ever allowed to call them.
+# Install (local): copy to platform/infra/conf.d/supermarket-web.caddy and reload Caddy. Production: supermarket.regisse.com without "http://".
+# Check:   bash platform/tests/test_web_hosts.sh supermarket
+http://supermarket.localhost {
+	encode zstd gzip
+	# `route` keeps the order written here: the first block that matches answers.
+	route {
+		@too_large expression `{http.request.header.Content-Length}.size() > 0 && int({http.request.header.Content-Length}) > 6291456`
+		respond @too_large "Request too large" 413
+		request_body {
+			max_size 6MB
+		}
+
+		# Sign-in: only what the app calls. Everything else of the auth service is not on this address.
+		@signin path /auth/v1/login /auth/v1/refresh /auth/v1/logout /auth/v1/register /auth/v1/activate /auth/v1/step-up /auth/v1/password/change /auth/v1/password/reset-request
+		handle @signin {
+			uri strip_prefix /auth
+			reverse_proxy auth-web:8000 {
+				header_up Host auth-api.localhost
+				# The server drops a connection idle for 5 s: drop it first, or a request sent at that moment is lost (502).
+				transport http {
+					keepalive 4s
+				}
+			}
+		}
+		@auth path /auth /auth/*
+		handle @auth {
+			respond 404
+		}
+
+		# The shopper API only: the staff routes are not on this address. The Host stays the web address, so image links point back here.
+		@staff path /api/v1/staff /api/v1/staff/*
+		handle @staff {
+			respond 404
+		}
+		@api path /api/v1/*
+		handle @api {
+			reverse_proxy supermarket-web:8000 {
+				header_up X-Forwarded-Proto https
+				transport http {
+					keepalive 4s
+				}
+			}
+		}
+
+		handle {
+			reverse_proxy supermarket-site:8080
+		}
+	}
+}
