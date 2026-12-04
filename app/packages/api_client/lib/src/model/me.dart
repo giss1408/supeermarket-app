@@ -48,6 +48,7 @@ class Me {
     name: r'role',
     required: true,
     includeIfNull: false,
+    unknownEnumValue: RoleEnum.unknownDefaultOpenApi,
   )
   final RoleEnum role;
 

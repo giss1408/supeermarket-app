@@ -8,6 +8,7 @@ export 'package:api_client/src/auth/basic_auth.dart';
 export 'package:api_client/src/auth/bearer_auth.dart';
 export 'package:api_client/src/auth/oauth.dart';
 
+export 'package:api_client/src/api/app_config_api.dart';
 export 'package:api_client/src/api/auth_api.dart';
 export 'package:api_client/src/api/categories_api.dart';
 export 'package:api_client/src/api/flyers_api.dart';
@@ -19,6 +20,7 @@ export 'package:api_client/src/api/staff_api.dart';
 export 'package:api_client/src/api/stores_api.dart';
 
 export 'package:api_client/src/model/category.dart';
+export 'package:api_client/src/model/client_config.dart';
 export 'package:api_client/src/model/error_response.dart';
 export 'package:api_client/src/model/flyer_detail.dart';
 export 'package:api_client/src/model/flyer_list.dart';

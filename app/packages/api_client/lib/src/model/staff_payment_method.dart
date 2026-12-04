@@ -37,6 +37,7 @@ class StaffPaymentMethod {
     name: r'provider',
     required: true,
     includeIfNull: false,
+    unknownEnumValue: ProviderEnum.unknownDefaultOpenApi,
   )
   final ProviderEnum provider;
 

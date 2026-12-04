@@ -14,6 +14,7 @@ mkdir -p "$PKG"
 find "$PKG" -mindepth 1 -maxdepth 1 \
   ! -name '.openapi-generator-ignore' ! -name 'pubspec.yaml' -exec rm -rf {} +
 
+# enumUnknownDefaultCase: an installed app reads a value added to the server later as `unknownDefaultOpenApi` instead of failing.
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -v "$ROOT:/local" \
@@ -22,7 +23,7 @@ docker run --rm \
   -g dart-dio \
   --type-mappings decimal=String \
   -o /local/app/packages/api_client \
-  --additional-properties=pubName=api_client,pubVersion=1.0.0,serializationLibrary=json_serializable
+  --additional-properties=pubName=api_client,pubVersion=1.0.0,serializationLibrary=json_serializable,enumUnknownDefaultCase=true
 
 cd "$PKG"
 flutter pub get

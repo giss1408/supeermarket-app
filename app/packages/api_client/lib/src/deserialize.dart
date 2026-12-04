@@ -1,4 +1,5 @@
 import 'package:api_client/src/model/category.dart';
+import 'package:api_client/src/model/client_config.dart';
 import 'package:api_client/src/model/error_response.dart';
 import 'package:api_client/src/model/flyer_detail.dart';
 import 'package:api_client/src/model/flyer_list.dart';
@@ -84,6 +85,8 @@ ReturnType deserialize<ReturnType, BaseType>(dynamic value, String targetType,
       return (value is double ? value : double.parse('$value')) as ReturnType;
     case 'Category':
       return Category.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'ClientConfig':
+      return ClientConfig.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'ErrorResponse':
       return ErrorResponse.fromJson(value as Map<String, dynamic>)
           as ReturnType;

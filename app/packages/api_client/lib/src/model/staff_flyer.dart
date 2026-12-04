@@ -59,6 +59,7 @@ class StaffFlyer {
     name: r'status',
     required: true,
     includeIfNull: false,
+    unknownEnumValue: StatusEnum.unknownDefaultOpenApi,
   )
   final StatusEnum status;
 

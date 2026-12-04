@@ -6,7 +6,7 @@ from django.urls import include, path
 from rest_framework.permissions import AllowAny
 
 import common.openapi  # noqa: F401  (registers the bearerAuth scheme extension)
-from common.views import EnglishSchemaView
+from common.views import AppConfigView, EnglishSchemaView
 
 handler400 = "common.handlers.handler400"
 handler403 = "common.handlers.handler403"
@@ -49,6 +49,7 @@ urlpatterns = [
     ),
     path("healthz", healthz),
     path("readyz", readyz),
+    path("api/v1/app-config", AppConfigView.as_view(), name="app-config"),
     path("api/v1/", include("accounts.urls")),
     path("api/v1/", include("catalog.urls")),
     path("api/v1/", include("offers.urls")),

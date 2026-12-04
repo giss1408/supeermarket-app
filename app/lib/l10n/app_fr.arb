@@ -4,6 +4,22 @@
   "@appName": {
     "description": "Nom affiché de l'application (temporaire)."
   },
+  "updateTitle": "Mise à jour nécessaire",
+  "@updateTitle": {
+    "description": "Titre quand la version installée est trop ancienne"
+  },
+  "updateMessage": "Cette version n'est plus prise en charge. Installez la nouvelle version pour continuer.",
+  "@updateMessage": {
+    "description": "Version trop ancienne, sur téléphone"
+  },
+  "updateReload": "Cette version n'est plus prise en charge. Rechargez la page pour continuer.",
+  "@updateReload": {
+    "description": "Version trop ancienne, dans le navigateur"
+  },
+  "updateButton": "Mettre à jour",
+  "@updateButton": {
+    "description": "Ouvre la page de la nouvelle version"
+  },
   "appTitle": "Supermarché - courses et offres",
   "@appTitle": {
     "description": "Titre de l'application pour le système."

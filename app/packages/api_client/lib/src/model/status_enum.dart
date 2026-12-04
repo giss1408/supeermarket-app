@@ -13,7 +13,11 @@ enum StatusEnum {
 
   /// * `draft` - Draft * `published` - Published
   @JsonValue(r'published')
-  published(r'published');
+  published(r'published'),
+
+  /// * `draft` - Draft * `published` - Published
+  @JsonValue(r'unknown_default_open_api')
+  unknownDefaultOpenApi(r'unknown_default_open_api');
 
   const StatusEnum(this.value);
 

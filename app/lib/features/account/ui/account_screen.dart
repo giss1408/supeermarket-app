@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
+import '../../../core/remote_config.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/router/sign_in_gate.dart';
 import 'delete_account_dialog.dart';
@@ -20,6 +21,7 @@ class AccountScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final session = ref.watch(sessionProvider);
     final theme = Theme.of(context);
+    final remote = RemoteConfigScope.of(context);
     final pay = ListTile(
       leading: const Icon(Icons.payments_outlined),
       title: Text(l.accountPay),
@@ -64,13 +66,14 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ),
               const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.card_membership_outlined),
-                title: Text(l.accountCardTile),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(Routes.card),
-              ),
-              pay,
+              if (remote.isEnabled('card'))
+                ListTile(
+                  leading: const Icon(Icons.card_membership_outlined),
+                  title: Text(l.accountCardTile),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Routes.card),
+                ),
+              if (remote.isEnabled('payment_numbers')) pay,
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
                 title: Text(l.accountEditName),
@@ -113,7 +116,7 @@ class AccountScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              pay,
+              if (remote.isEnabled('payment_numbers')) pay,
             ],
         },
       ),

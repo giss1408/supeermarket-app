@@ -18,8 +18,10 @@ Me _$MeFromJson(Map<String, dynamic> json) => $checkedCreate(
           id: $checkedConvert('id', (v) => (v as num).toInt()),
           email: $checkedConvert('email', (v) => v as String),
           name: $checkedConvert('name', (v) => v as String?),
-          role:
-              $checkedConvert('role', (v) => $enumDecode(_$RoleEnumEnumMap, v)),
+          role: $checkedConvert(
+              'role',
+              (v) => $enumDecode(_$RoleEnumEnumMap, v,
+                  unknownValue: RoleEnum.unknownDefaultOpenApi)),
         );
         return val;
       },
@@ -36,4 +38,5 @@ const _$RoleEnumEnumMap = {
   RoleEnum.customer: 'customer',
   RoleEnum.retailerStaff: 'retailer_staff',
   RoleEnum.platformAdmin: 'platform_admin',
+  RoleEnum.unknownDefaultOpenApi: 'unknown_default_open_api',
 };

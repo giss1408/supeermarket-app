@@ -6,6 +6,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supermarket_app/core/remote_config.dart';
 import 'package:supermarket_app/core/device/screen_controller.dart';
 import 'package:supermarket_app/core/router/routes.dart';
 import 'package:supermarket_app/core/router/sign_in_gate.dart';
@@ -96,6 +97,7 @@ class AccountEnv {
     WidgetTester t, {
     String initial = Routes.account,
     String? email,
+    Set<String> off = const {},
   }) async {
     router = GoRouter(initialLocation: initial, routes: [
       GoRoute(
@@ -114,14 +116,17 @@ class AccountEnv {
       ),
     ]);
     addTearDown(router.dispose);
-    await t.pumpWidget(UncontrolledProviderScope(
-      container: h.container,
-      child: MaterialApp.router(
-        routerConfig: router,
-        theme: lightTheme(Brand.neutral),
-        locale: const Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+    await t.pumpWidget(RemoteConfigScope(
+      config: RemoteConfig(features: {for (final name in off) name: false}),
+      child: UncontrolledProviderScope(
+        container: h.container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: lightTheme(Brand.neutral),
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
       ),
     ));
     await settle(t);

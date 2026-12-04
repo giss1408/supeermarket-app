@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supermarket_app/core/db/app_database.dart';
 import 'package:supermarket_app/core/db/database_provider.dart';
 import 'package:supermarket_app/core/location/location_service.dart';
+import 'package:supermarket_app/core/remote_config.dart';
 import 'package:supermarket_app/core/router/routes.dart';
 import 'package:supermarket_app/core/theme/app_theme.dart';
 import 'package:supermarket_app/core/theme/brand.dart';
@@ -80,7 +81,11 @@ class H {
   // Thursday 08:00.
   DateTime now = DateTime(2026, 10, 29, 8);
 
-  Widget app({String initial = '/', double textScale = 1}) {
+  /// [off]: features the server switched off.
+  Widget app(
+      {String initial = '/',
+      double textScale = 1,
+      Set<String> off = const {}}) {
     final router = GoRouter(
       initialLocation: initial,
       routes: [
@@ -97,7 +102,9 @@ class H {
         ),
       ],
     );
-    return ProviderScope(
+    final remote =
+        RemoteConfig(features: {for (final name in off) name: false});
+    final scope = ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         storesRepositoryProvider.overrideWithValue(repo),
@@ -119,6 +126,7 @@ class H {
         routerConfig: router,
       ),
     );
+    return RemoteConfigScope(config: remote, child: scope);
   }
 }
 
@@ -288,6 +296,24 @@ void main() {
     await settle(tester);
     expect(find.text('Itinéraire', skipOffstage: false), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  storesTest('payment numbers: offered unless the server switches them off',
+      (tester) async {
+    for (final off in [
+      <String>{},
+      {'payment_numbers'}
+    ]) {
+      final h = H();
+      await tester.runAsync(() => h.repo.refresh());
+      await tester.pumpWidget(h.app(initial: '/stores/1', off: off));
+      await settle(tester);
+      expect(find.text('Itinéraire', skipOffstage: false), findsOneWidget);
+      expect(find.text('Payer par mobile money', skipOffstage: false),
+          off.isEmpty ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 10));
+    }
   });
 
   storesTest('a store without hour rows shows no open/closed badge',
