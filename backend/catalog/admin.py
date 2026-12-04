@@ -17,7 +17,7 @@ class CategoryAdmin(admin.ModelAdmin):
 class ProductAdmin(CsvImportAdminMixin, admin.ModelAdmin):
     """Import CSV header: retailer_slug,name,category_slug,unit,ean,description."""
 
-    list_display = ["name", "category", "unit", "ean"]
+    list_display = ["name", "category", "unit", "size_quantity", "size_unit", "ean"]
     list_filter = ["category"]
     search_fields = ["name", "ean"]
     csv_columns = ",".join(COLUMNS)

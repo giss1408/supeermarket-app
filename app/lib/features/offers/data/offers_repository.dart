@@ -40,11 +40,18 @@ class OffersRepository {
 
   Stream<FlyerRow?> watchCurrentFlyer() => _dao.watchCurrentFlyer();
 
+  Stream<FlyerRow?> watchNextFlyer() => _dao.watchNextFlyer();
+
   Stream<List<OfferWithProduct>> watchOffers({
+    bool next = false,
     String? categorySlug,
     String query = '',
   }) =>
-      _dao.watchCurrentOffers(categorySlug: categorySlug, query: query);
+      _dao.watchCurrentOffers(
+        next: next,
+        categorySlug: categorySlug,
+        query: query,
+      );
 
   Stream<List<CategoryRow>> watchCategories() => _dao.watchCategories();
 
@@ -71,6 +78,7 @@ class OffersRepository {
         final error = mapDioException(e);
         if (error is ApiError && error.code == 'not_found') {
           await _dao.clearCurrentFlyer();
+          await _dao.replaceNextFlyer(null);
           await _db.syncMetaDao.remove(currentFlyerFetchedAt);
           return const Refreshed();
         }
@@ -78,6 +86,7 @@ class OffersRepository {
       }
 
       final categories = await _fetchCategories();
+      final upcoming = await _fetchUpcoming(detail);
 
       // Everything is mapped and fetched before the first write, and the
       // write is one transaction: any failure leaves the cache untouched.
@@ -87,6 +96,14 @@ class OffersRepository {
       await _db.transaction(() async {
         await _dao.upsertCategories(categories);
         await _dao.replaceCurrentFlyer(flyerRow, productRows, offerRows);
+        if (upcoming != null) {
+          final next = upcoming.flyer;
+          await _dao.replaceNextFlyer(
+            next == null ? null : mapFlyerDetail(next),
+            next == null ? const [] : mapProducts(next),
+            next == null ? const [] : mapOffers(next),
+          );
+        }
       });
       await _db.syncMetaDao.set(
         currentFlyerFetchedAt,
@@ -97,6 +114,28 @@ class OffersRepository {
       return Failed(mapDioException(e));
     } on Object catch (e) {
       return Failed(UnknownError(e));
+    }
+  }
+
+  /// The nearest published flyer that starts after [current] ends. A null
+  /// result means "could not tell": the cached one then stays. "Next week" is
+  /// a bonus, so its failure never fails the refresh of the current flyer.
+  Future<({api.FlyerDetail? flyer})?> _fetchUpcoming(
+    api.FlyerDetail current,
+  ) async {
+    try {
+      // Newest first, so anything upcoming is on the first page.
+      final page = (await _flyers.flyersList()).data!;
+      final end = isoDate(current.validTo);
+      final later = page.results
+          .where((f) => isoDate(f.validFrom).compareTo(end) > 0)
+          .toList()
+        ..sort((a, b) => a.validFrom.compareTo(b.validFrom));
+      if (later.isEmpty) return (flyer: null);
+      final detail = (await _flyers.flyersRetrieve(id: later.first.id)).data!;
+      return (flyer: detail);
+    } on Object {
+      return null;
     }
   }
 
@@ -140,6 +179,7 @@ class OffersRepository {
             coverImageUrl: f.coverImage,
             offerCount: f.offerCount,
             isCurrent: false,
+            isNext: false,
           ),
       ]);
       return const Refreshed();
@@ -166,6 +206,7 @@ FlyerRow mapFlyerDetail(api.FlyerDetail d) => FlyerRow(
       coverImageUrl: d.coverImage,
       offerCount: d.offers.length,
       isCurrent: true,
+      isNext: false,
     );
 
 /// One row per distinct product (a product may appear in several offers).
@@ -178,6 +219,8 @@ List<ProductRow> mapProducts(api.FlyerDetail d) {
       name: p.name,
       description: p.description ?? '',
       unit: p.unit ?? '',
+      sizeQuantity: p.sizeQuantity,
+      sizeUnit: p.sizeUnit,
       imageUrl: p.image,
       categoryId: p.category.id,
     );

@@ -257,11 +257,16 @@ void main() {
     expect(env.repo.log, contains('addItem:5:Riz 5:1'));
     expect(find.text('Ajouté à « Semaine »'), findsOneWidget);
 
-    Widget detail(VoidCallback? cb) => MaterialApp(
-          locale: const Locale('fr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: OfferDetailSheet(item: item, onAddToList: cb)),
+    // The sheet reads the clock, so it needs a scope like the app gives it.
+    final scope = UniqueKey(); // its own scope, not the one pumped above
+    Widget detail(VoidCallback? cb) => ProviderScope(
+          key: scope,
+          child: MaterialApp(
+            locale: const Locale('fr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: OfferDetailSheet(item: item, onAddToList: cb)),
+          ),
         );
     await t.pumpWidget(detail(null));
     expect(find.text('Ajouter à une liste'), findsNothing);

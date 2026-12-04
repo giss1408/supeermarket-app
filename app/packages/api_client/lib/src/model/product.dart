@@ -22,6 +22,8 @@ class Product {
     this.description,
     this.image,
     this.unit,
+    this.sizeQuantity,
+    required this.sizeUnit,
     required this.category,
   });
 
@@ -61,6 +63,20 @@ class Product {
   final String? unit;
 
   @JsonKey(
+    name: r'size_quantity',
+    required: false,
+    includeIfNull: false,
+  )
+  final String? sizeQuantity;
+
+  @JsonKey(
+    name: r'size_unit',
+    required: true,
+    includeIfNull: false,
+  )
+  final String sizeUnit;
+
+  @JsonKey(
     name: r'category',
     required: true,
     includeIfNull: false,
@@ -76,6 +92,8 @@ class Product {
           other.description == description &&
           other.image == image &&
           other.unit == unit &&
+          other.sizeQuantity == sizeQuantity &&
+          other.sizeUnit == sizeUnit &&
           other.category == category;
 
   @override
@@ -85,6 +103,8 @@ class Product {
       description.hashCode +
       (image == null ? 0 : image.hashCode) +
       unit.hashCode +
+      (sizeQuantity == null ? 0 : sizeQuantity.hashCode) +
+      sizeUnit.hashCode +
       category.hashCode;
 
   factory Product.fromJson(Map<String, dynamic> json) =>

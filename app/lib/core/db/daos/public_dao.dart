@@ -24,6 +24,7 @@ class PublicDao extends DatabaseAccessor<AppDatabase> with _$PublicDaoMixin {
 
   /// Atomically swaps in a new current flyer. Any failure rolls everything
   /// back, so the previous current flyer and its offers stay intact.
+  /// The cached upcoming flyer keeps its offers; [replaceNextFlyer] owns them.
   Future<void> replaceCurrentFlyer(
     FlyerRow flyer,
     List<ProductRow> productRows,
@@ -33,17 +34,43 @@ class PublicDao extends DatabaseAccessor<AppDatabase> with _$PublicDaoMixin {
         await batch((b) => b.insertAllOnConflictUpdate(products, productRows));
 
         final others = await (select(flyers)
-              ..where((t) => t.id.equals(flyer.id).not()))
+              ..where(
+                (t) => t.id.equals(flyer.id).not() & t.isNext.equals(false),
+              ))
             .get();
         final otherIds = others.map((f) => f.id).toList();
         await (delete(offers)..where((t) => t.flyerId.isIn(otherIds))).go();
         await (update(flyers)..where((t) => t.id.equals(flyer.id).not()))
             .write(const FlyersCompanion(isCurrent: Value(false)));
 
-        await into(flyers)
-            .insertOnConflictUpdate(flyer.copyWith(isCurrent: true));
+        await into(flyers).insertOnConflictUpdate(
+          flyer.copyWith(isCurrent: true, isNext: false),
+        );
         await (delete(offers)..where((t) => t.flyerId.equals(flyer.id))).go();
         // Plain inserts (not upserts): a duplicate offer id must fail.
+        for (final o in offerRows) {
+          await into(offers).insert(o);
+        }
+      });
+
+  /// Swaps the cached upcoming flyer; a null [flyer] means there is none.
+  Future<void> replaceNextFlyer(
+    FlyerRow? flyer, [
+    List<ProductRow> productRows = const [],
+    List<OfferRow> offerRows = const [],
+  ]) =>
+      transaction(() async {
+        final old =
+            await (select(flyers)..where((t) => t.isNext.equals(true))).get();
+        final ids = old.map((f) => f.id).toList();
+        await (delete(offers)..where((t) => t.flyerId.isIn(ids))).go();
+        await (update(flyers)..where((t) => t.isNext.equals(true)))
+            .write(const FlyersCompanion(isNext: Value(false)));
+        if (flyer == null) return;
+        await batch((b) => b.insertAllOnConflictUpdate(products, productRows));
+        await into(flyers).insertOnConflictUpdate(
+          flyer.copyWith(isCurrent: false, isNext: true),
+        );
         for (final o in offerRows) {
           await into(offers).insert(o);
         }
@@ -71,7 +98,10 @@ class PublicDao extends DatabaseAccessor<AppDatabase> with _$PublicDaoMixin {
                 ..where((t) => t.id.equals(f.id)))
               .getSingleOrNull();
           await into(flyers).insertOnConflictUpdate(
-            f.copyWith(isCurrent: existing?.isCurrent ?? false),
+            f.copyWith(
+              isCurrent: existing?.isCurrent ?? false,
+              isNext: existing?.isNext ?? false,
+            ),
           );
         }
       });
@@ -81,7 +111,14 @@ class PublicDao extends DatabaseAccessor<AppDatabase> with _$PublicDaoMixin {
         ..limit(1))
       .watchSingleOrNull();
 
+  Stream<FlyerRow?> watchNextFlyer() => (select(flyers)
+        ..where((t) => t.isNext.equals(true))
+        ..limit(1))
+      .watchSingleOrNull();
+
+  /// Offers of the current flyer, or of the upcoming one with [next].
   Stream<List<OfferWithProduct>> watchCurrentOffers({
+    bool next = false,
     String? categorySlug,
     String query = '',
   }) {
@@ -90,7 +127,7 @@ class PublicDao extends DatabaseAccessor<AppDatabase> with _$PublicDaoMixin {
       innerJoin(products, products.id.equalsExp(offers.productId)),
       leftOuterJoin(categories, categories.id.equalsExp(products.categoryId)),
     ])
-      ..where(flyers.isCurrent.equals(true))
+      ..where((next ? flyers.isNext : flyers.isCurrent).equals(true))
       ..orderBy([
         OrderingTerm.asc(offers.sortOrder),
         OrderingTerm.asc(offers.id),

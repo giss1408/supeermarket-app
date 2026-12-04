@@ -20,6 +20,7 @@ FlyerRow flyer(int id,
       coverImageUrl: null,
       offerCount: 0,
       isCurrent: current,
+      isNext: false,
     );
 
 ProductRow product(int id, {String name = 'Produit', int? categoryId}) =>
@@ -28,6 +29,7 @@ ProductRow product(int id, {String name = 'Produit', int? categoryId}) =>
       name: '$name $id',
       description: '',
       unit: '1 kg',
+      sizeUnit: '',
       imageUrl: null,
       categoryId: categoryId,
     );

@@ -17,6 +17,10 @@ class Products extends Table {
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get unit => text().withDefault(const Constant(''))();
+
+  /// Decimal string and unit (`g kg ml cl l`) for the price per kg or litre.
+  TextColumn get sizeQuantity => text().nullable()();
+  TextColumn get sizeUnit => text().withDefault(const Constant(''))();
   TextColumn get imageUrl => text().nullable()();
   IntColumn get categoryId => integer().nullable()();
 
@@ -35,6 +39,9 @@ class Flyers extends Table {
   TextColumn get coverImageUrl => text().nullable()();
   IntColumn get offerCount => integer().withDefault(const Constant(0))();
   BoolColumn get isCurrent => boolean().withDefault(const Constant(false))();
+
+  /// The upcoming flyer whose offers are cached ("next week").
+  BoolColumn get isNext => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -2310,6 +2310,13 @@ components:
         unit:
           type: string
           maxLength: 50
+        size_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+        size_unit:
+          type: string
         ean:
           type: string
           nullable: true
@@ -2396,6 +2403,14 @@ components:
         unit:
           type: string
           maxLength: 50
+        size_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+        size_unit:
+          type: string
+          readOnly: true
         category:
           allOf:
           - $ref: '#/components/schemas/Category'
@@ -2404,6 +2419,7 @@ components:
       - category
       - id
       - name
+      - size_unit
     ProductSummary:
       type: object
       properties:
@@ -2831,6 +2847,13 @@ components:
         unit:
           type: string
           maxLength: 50
+        size_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+        size_unit:
+          type: string
         ean:
           type: string
           nullable: true
@@ -2860,6 +2883,13 @@ components:
         unit:
           type: string
           maxLength: 50
+        size_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+          nullable: true
+        size_unit:
+          type: string
         ean:
           type: string
           nullable: true

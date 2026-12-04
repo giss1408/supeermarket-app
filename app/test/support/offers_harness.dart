@@ -10,12 +10,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supermarket_app/core/db/app_database.dart';
 import 'package:supermarket_app/core/db/database_provider.dart';
+import 'package:supermarket_app/core/location/location_service.dart';
 import 'package:supermarket_app/core/router/routes.dart';
 import 'package:supermarket_app/core/theme/app_theme.dart';
 import 'package:supermarket_app/core/theme/brand.dart';
 import 'package:supermarket_app/core/util/clock.dart';
 import 'package:supermarket_app/features/offers/data/offers_repository.dart';
 import 'package:supermarket_app/features/offers/state/offers_providers.dart';
+import 'package:supermarket_app/features/stores/data/stores_repository.dart';
+import 'package:supermarket_app/features/stores/state/stores_providers.dart';
 
 import '../core/db/test_db.dart';
 import 'fake_http.dart';
@@ -36,6 +39,18 @@ class Harness {
       db: db,
       clock: () => now,
     );
+    storesRepo = StoresRepository(
+      storesApi: client.getStoresApi(),
+      db: db,
+      clock: () => now,
+    );
+    // The home screen refreshes the stores for its shortcut.
+    http.reply(
+      'GET',
+      '/stores',
+      200,
+      {'next': null, 'previous': null, 'results': <Object>[]},
+    );
     http.reply('GET', '/flyers/current', 200, fixture('flyers_current'));
     http.reply('GET', '/categories', 200, fixture('categories_list'));
     http.reply('GET', '/flyers', 200, fixture('flyers_list'));
@@ -43,6 +58,8 @@ class Harness {
 
   late final AppDatabase db;
   late final OffersRepository repo;
+  late final StoresRepository storesRepo;
+  LocationResult location = const Unavailable();
   final http = FakeAdapter();
   DateTime now;
 
@@ -53,6 +70,8 @@ class Harness {
         appDatabaseProvider.overrideWithValue(db),
         offersRepositoryProvider.overrideWithValue(repo),
         clockProvider.overrideWithValue(() => now),
+        storesRepositoryProvider.overrideWithValue(storesRepo),
+        locationServiceProvider.overrideWithValue(_FixedLocation(this)),
       ];
 
   /// [home] at `/`, plus a marker page at the archive route unless the home
@@ -61,6 +80,14 @@ class Harness {
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (_, __) => home),
+        GoRoute(
+          path: Routes.card,
+          builder: (_, __) => const Scaffold(body: Text('CARD-PAGE')),
+        ),
+        GoRoute(
+          path: Routes.lists,
+          builder: (_, __) => const Scaffold(body: Text('LISTS-PAGE')),
+        ),
         GoRoute(
           path: Routes.flyerArchive,
           builder: (_, __) => const Scaffold(body: Text('ARCHIVE-PAGE')),
@@ -84,6 +111,18 @@ class Harness {
       ),
     );
   }
+}
+
+class _FixedLocation implements LocationService {
+  _FixedLocation(this.harness);
+  final Harness harness;
+
+  @override
+  Future<LocationResult> current({bool prompt = false}) async =>
+      harness.location;
+
+  @override
+  Future<void> openSettings() async {}
 }
 
 /// `testWidgets` that unmounts the tree at the end so drift's stream-close

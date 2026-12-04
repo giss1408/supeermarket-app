@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/errors/app_error.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/router/sign_in_gate.dart';
-import '../../../core/router/routes.dart';
 import '../../../core/ui/date_format_fr.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/error_view.dart';
@@ -22,6 +20,8 @@ import '../state/offers_controller.dart';
 import '../state/offers_providers.dart';
 import 'offer_card.dart';
 import 'offer_detail_sheet.dart';
+import 'offer_shortcuts.dart';
+import '../data/offer_facts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/brand_logo.dart';
 
@@ -123,9 +123,16 @@ class _OffersHomeScreenState extends ConsumerState<OffersHomeScreen> {
           ],
       };
     } else {
+      final next = ref.watch(nextFlyerProvider).valueOrNull;
+      final showNext =
+          next != null && ref.watch(offersFilterProvider.select((f) => f.next));
       slivers = [
         SliverToBoxAdapter(child: _statusBanner(status)),
-        SliverToBoxAdapter(child: _header(flyer)),
+        if (next != null) SliverToBoxAdapter(child: _weeks(l, showNext)),
+        SliverToBoxAdapter(
+          child: _header(showNext ? next : flyer, upcoming: showNext),
+        ),
+        const SliverToBoxAdapter(child: OfferShortcuts()),
         SliverToBoxAdapter(child: _searchField(l)),
         SliverToBoxAdapter(child: _chips(l)),
         ..._offerSlivers(l),
@@ -171,7 +178,21 @@ class _OffersHomeScreenState extends ConsumerState<OffersHomeScreen> {
     );
   }
 
-  Widget _header(FlyerRow flyer) {
+  Widget _weeks(AppLocalizations l, bool showNext) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: false, label: Text(l.offersThisWeek)),
+            ButtonSegment(value: true, label: Text(l.offersNextWeek)),
+          ],
+          selected: {showNext},
+          onSelectionChanged: (s) =>
+              ref.read(offersFilterProvider.notifier).setNextWeek(s.first),
+        ),
+      );
+
+  Widget _header(FlyerRow flyer, {required bool upcoming}) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     String? dates;
@@ -180,23 +201,34 @@ class _OffersHomeScreenState extends ConsumerState<OffersHomeScreen> {
     } on FormatException {
       dates = null;
     }
-    final maybeEnded = isPastFr(flyer.validTo, ref.watch(clockProvider)());
+    final now = ref.watch(clockProvider)();
+    final maybeEnded = isPastFr(flyer.validTo, now);
+    final left = upcoming ? null : daysUntil(flyer.validTo, now);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(flyer.title, style: theme.textTheme.titleLarge),
+              Text(flyer.title, style: theme.textTheme.titleMedium),
               if (dates != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   l.offersValidity(dates),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (left != null && left >= 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  l.offersDaysLeft(left),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
                   ),
                 ),
               ],
@@ -222,13 +254,6 @@ class _OffersHomeScreenState extends ConsumerState<OffersHomeScreen> {
                   ],
                 ),
               ],
-              const SizedBox(height: 4),
-              TextButton.icon(
-                onPressed: () => context.push(Routes.flyerArchive),
-                icon: const Icon(Icons.history),
-                label: Text(l.offersArchiveAction),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              ),
             ],
           ),
         ),
@@ -312,20 +337,92 @@ class _OffersHomeScreenState extends ConsumerState<OffersHomeScreen> {
             ),
           ];
         }
+        final filter = ref.watch(offersFilterProvider);
+        if (filter.categorySlug != null || filter.query.isNotEmpty) {
+          return [_offerGrid(items)];
+        }
+        final deals = _topDeals(items);
         return [
-          _grid(
-            items.length,
-            (context, i) => OfferCard(
-              item: items[i],
-              onTap: () => OfferDetailSheet.show(
-                context,
-                items[i],
-                onAddToList: () => _addToList(items[i]),
-              ),
-            ),
-          ),
+          if (deals.isNotEmpty) ...[
+            _sectionTitle(l.offersTopDeals),
+            SliverToBoxAdapter(child: _dealsRow(deals)),
+          ],
+          for (final section in _byCategory(items, l)) ...[
+            _sectionTitle(section.title),
+            _offerGrid(section.items),
+          ],
         ];
       },
+    );
+  }
+
+  Widget _card(OfferWithProduct item) => OfferCard(
+        item: item,
+        onTap: () => OfferDetailSheet.show(
+          context,
+          item,
+          onAddToList: () => _addToList(item),
+        ),
+      );
+
+  Widget _offerGrid(List<OfferWithProduct> items) =>
+      _grid(items.length, (context, i) => _card(items[i]));
+
+  /// The six largest discounts, biggest first.
+  List<OfferWithProduct> _topDeals(List<OfferWithProduct> items) {
+    int percent(OfferWithProduct i) =>
+        discountPercent(i.offer.price, i.offer.oldPrice) ?? 0;
+    final deals = items.where((i) => percent(i) > 0).toList()
+      ..sort((a, b) => percent(b).compareTo(percent(a)));
+    return deals.take(6).toList();
+  }
+
+  List<({String title, List<OfferWithProduct> items})> _byCategory(
+    List<OfferWithProduct> items,
+    AppLocalizations l,
+  ) {
+    final groups = <int?, List<OfferWithProduct>>{};
+    for (final item in items) {
+      (groups[item.category?.id] ??= []).add(item);
+    }
+    int order(List<OfferWithProduct> g) =>
+        g.first.category?.sortOrder ?? 1 << 30;
+    final sorted = groups.values.toList()
+      ..sort((a, b) => order(a).compareTo(order(b)));
+    return [
+      for (final g in sorted)
+        (title: g.first.category?.name ?? l.offersOtherCategory, items: g),
+    ];
+  }
+
+  Widget _sectionTitle(String title) => SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+          ),
+        ),
+      );
+
+  /// Horizontal strip; its cards grow with the text like the grid's.
+  Widget _dealsRow(List<OfferWithProduct> deals) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final screen = MediaQuery.sizeOf(context).width;
+    final width =
+        (160 * scaler.scale(1).clamp(1.0, 2.0)).clamp(0.0, screen - 32);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: SizedBox(
+        height: OfferCard.heightFor(width, scaler),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: deals.length,
+          separatorBuilder: (_, __) => const SizedBox(width: _gridSpacing),
+          itemBuilder: (_, i) => SizedBox(width: width, child: _card(deals[i])),
+        ),
+      ),
     );
   }
 

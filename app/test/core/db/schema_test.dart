@@ -5,8 +5,8 @@ import 'package:supermarket_app/core/db/app_database.dart';
 import 'test_db.dart';
 
 void main() {
-  test('schemaVersion is 1', () {
-    expect(createTestDb().schemaVersion, 1);
+  test('schemaVersion is 2', () {
+    expect(createTestDb().schemaVersion, 2);
   });
 
   test('row and companion classes carry the expected names', () {

@@ -937,6 +937,52 @@
   "@actionHome": {},
   "cardBrightnessHint": "Augmentez la luminosité de votre écran.",
   "@cardBrightnessHint": {},
+  "offerStartsOn": "Dès le {date}",
+  "@offerStartsOn": {
+    "description": "Offre qui n'a pas encore commencé.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "offersThisWeek": "Cette semaine",
+  "@offersThisWeek": {
+    "description": "Prospectus en cours."
+  },
+  "offersNextWeek": "Semaine prochaine",
+  "@offersNextWeek": {
+    "description": "Prochain prospectus."
+  },
+  "offersDaysLeft": "{count, plural, =0{Dernier jour} =1{Se termine demain} other{Se termine dans {count} jours}}",
+  "@offersDaysLeft": {
+    "description": "Jours restants.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offersTopDeals": "Meilleures remises",
+  "@offersTopDeals": {
+    "description": "Titre des plus fortes remises."
+  },
+  "offersOtherCategory": "Autres",
+  "@offersOtherCategory": {
+    "description": "Offres sans rayon."
+  },
+  "shortcutCard": "Ma carte",
+  "@shortcutCard": {
+    "description": "Raccourci carte de fidélité."
+  },
+  "shortcutLists": "Mes listes",
+  "@shortcutLists": {
+    "description": "Raccourci listes."
+  },
+  "shortcutStores": "Magasins",
+  "@shortcutStores": {
+    "description": "Raccourci magasins."
+  },
   "storesLocationBrowserHelp": "Autorisez la localisation pour ce site dans les réglages de votre navigateur.",
   "@storesLocationBrowserHelp": {}
 }

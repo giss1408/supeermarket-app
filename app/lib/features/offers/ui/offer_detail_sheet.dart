@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/daos/public_dao.dart';
 import '../../../core/ui/date_format_fr.dart';
 import '../../../core/ui/price_text.dart';
+import '../../../core/util/clock.dart';
 import 'offer_card.dart';
 import '../../../core/theme/tokens.dart';
 
 /// Detail of one offer, shown in a modal bottom sheet. The "add to a list"
 /// button only exists when [onAddToList] is given.
-class OfferDetailSheet extends StatelessWidget {
+class OfferDetailSheet extends ConsumerWidget {
   const OfferDetailSheet({super.key, required this.item, this.onAddToList});
 
   final OfferWithProduct item;
@@ -44,12 +46,13 @@ class OfferDetailSheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l = AppLocalizations.of(context);
     final offer = item.offer;
     final product = item.product;
     final validity = _validity(l);
+    final extras = OfferExtras.of(item, ref.watch(clockProvider)());
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -68,8 +71,16 @@ class OfferDetailSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          if (offer.badgeText.isNotEmpty) ...[
-            OfferBadge(text: offer.badgeText),
+          if (offer.badgeText.isNotEmpty || extras.discount != null) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                if (extras.discount != null) OfferBadge(text: extras.discount!),
+                if (offer.badgeText.isNotEmpty)
+                  OfferBadge(text: offer.badgeText),
+              ],
+            ),
             const SizedBox(height: 8),
           ],
           Text(product.name, style: theme.textTheme.headlineSmall),
@@ -79,6 +90,10 @@ class OfferDetailSheet extends StatelessWidget {
             oldPrice: offer.oldPrice,
             style: theme.textTheme.headlineMedium,
           ),
+          if (extras.unitPrice != null) ...[
+            const SizedBox(height: 4),
+            Text(extras.unitPrice!, style: muted),
+          ],
           if (product.unit.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(l.offerDetailUnit(product.unit), style: muted),

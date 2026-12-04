@@ -5,7 +5,7 @@ from django.db import transaction
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from catalog.models import Category, Product
+from catalog.models import Category, Product, SizeUnit
 from offers.models import Flyer, Offer
 from stores.models import OpeningHours, Store
 from uploads.fields import UploadedImageNameField
@@ -97,12 +97,48 @@ class StaffProductSerializer(serializers.ModelSerializer):
         _restrict_to_caller_retailer_fields(self, fields, {"category": "retailer"})
         return fields
 
+    # A plain string for the same reason as the public serializer.
+    size_unit = serializers.CharField(required=False, allow_blank=True)
+
     def validate_ean(self, value: str | None) -> str | None:
         return _unique_for_retailer(self, "ean", value)
 
+    def validate_size_unit(self, value: str) -> str:
+        if value and value not in SizeUnit.values:
+            allowed = ", ".join(SizeUnit.values)
+            raise serializers.ValidationError(f"size_unit must be one of: {allowed}.")
+        return value
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        attrs = super().validate(attrs)
+        stored = self.instance
+        quantity = attrs.get("size_quantity", getattr(stored, "size_quantity", None))
+        unit = attrs.get("size_unit", getattr(stored, "size_unit", ""))
+        if quantity is not None and quantity <= 0:
+            raise serializers.ValidationError(
+                {"size_quantity": ["size_quantity must be greater than zero."]}
+            )
+        if (quantity is None) != (not unit):
+            missing = "size_unit" if not unit else "size_quantity"
+            raise serializers.ValidationError(
+                {missing: ["Set both size_quantity and size_unit, or neither."]}
+            )
+        return attrs
+
     class Meta:
         model = Product
-        fields = ["id", "name", "description", "category", "unit", "ean", "image", "image_name"]
+        fields = [
+            "id",
+            "name",
+            "description",
+            "category",
+            "unit",
+            "size_quantity",
+            "size_unit",
+            "ean",
+            "image",
+            "image_name",
+        ]
         read_only_fields = ["image"]
 
 

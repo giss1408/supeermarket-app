@@ -107,7 +107,7 @@ def test_offers_filter_by_category_slug_and_search(client):
         "id", "flyer", "price", "old_price", "badge_text", "valid_from", "valid_to", "product",
     }  # fmt: skip
     assert set(first["product"]) == {
-        "id", "name", "description", "image", "unit", "category",
+        "id", "name", "description", "image", "unit", "size_quantity", "size_unit", "category",
     }  # fmt: skip
 
 

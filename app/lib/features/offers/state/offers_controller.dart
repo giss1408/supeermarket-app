@@ -6,30 +6,43 @@ import 'offers_providers.dart';
 
 /// Category and text filter applied locally to the cached offers.
 class OffersFilter {
-  const OffersFilter({this.categorySlug, this.query = ''});
+  const OffersFilter({this.categorySlug, this.query = '', this.next = false});
 
   final String? categorySlug;
   final String query;
+
+  /// Show the upcoming flyer instead of the current one.
+  final bool next;
 
   @override
   bool operator ==(Object other) =>
       other is OffersFilter &&
       other.categorySlug == categorySlug &&
-      other.query == query;
+      other.query == query &&
+      other.next == next;
 
   @override
-  int get hashCode => Object.hash(categorySlug, query);
+  int get hashCode => Object.hash(categorySlug, query, next);
 }
 
 class OffersFilterNotifier extends Notifier<OffersFilter> {
   @override
   OffersFilter build() => const OffersFilter();
 
-  void setCategory(String? slug) =>
-      state = OffersFilter(categorySlug: slug, query: state.query);
+  void setCategory(String? slug) => state =
+      OffersFilter(categorySlug: slug, query: state.query, next: state.next);
 
-  void setQuery(String query) =>
-      state = OffersFilter(categorySlug: state.categorySlug, query: query);
+  void setQuery(String query) => state = OffersFilter(
+        categorySlug: state.categorySlug,
+        query: query,
+        next: state.next,
+      );
+
+  void setNextWeek(bool next) => state = OffersFilter(
+        categorySlug: state.categorySlug,
+        query: state.query,
+        next: next,
+      );
 }
 
 final offersFilterProvider =

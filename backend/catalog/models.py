@@ -6,6 +6,14 @@ ean_validator = RegexValidator(
 )
 
 
+class SizeUnit(models.TextChoices):
+    GRAM = "g", "g"
+    KILOGRAM = "kg", "kg"
+    MILLILITRE = "ml", "ml"
+    CENTILITRE = "cl", "cl"
+    LITRE = "l", "l"
+
+
 class Category(models.Model):
     retailer = models.ForeignKey(
         "retailers.Retailer", on_delete=models.PROTECT, related_name="categories"
@@ -36,6 +44,9 @@ class Product(models.Model):
     image = models.ImageField(upload_to="products/", blank=True, null=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     unit = models.CharField(max_length=50, blank=True)
+    # What one item holds, for the price per kg or per litre. Both set, or neither.
+    size_quantity = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    size_unit = models.CharField(max_length=2, choices=SizeUnit.choices, blank=True)
     ean = models.CharField(  # noqa: DJ001 - NULL keeps the per-retailer unique optional
         max_length=13, null=True, blank=True, validators=[ean_validator]
     )
@@ -43,7 +54,15 @@ class Product(models.Model):
     class Meta:
         ordering = ["name"]
         constraints = [
-            models.UniqueConstraint(fields=["retailer", "ean"], name="product_retailer_ean_unique")
+            models.UniqueConstraint(fields=["retailer", "ean"], name="product_retailer_ean_unique"),
+            models.CheckConstraint(
+                condition=models.Q(size_quantity__isnull=True, size_unit="")
+                | (
+                    models.Q(size_quantity__isnull=False, size_quantity__gt=0)
+                    & ~models.Q(size_unit="")
+                ),
+                name="product_size_both_or_neither",
+            ),
         ]
 
     def __str__(self) -> str:

@@ -15,6 +15,15 @@ Map<String, dynamic> currentFixture() =>
     Map<String, dynamic>.from(fixture('flyers_current') as Map);
 
 void main() {
+  test('refresh_keeps_the_product_size_for_the_unit_price', () async {
+    final h = Harness();
+    await h.repo.refreshCurrentFlyer();
+    final bread = (await h.repo.watchOffers().first)
+        .firstWhere((o) => o.product.name == 'Pain de mie');
+    expect(bread.product.sizeQuantity, '500.000');
+    expect(bread.product.sizeUnit, 'g');
+  });
+
   test('cached_flyer_is_emitted_before_the_network_returns', () async {
     final h = Harness();
     await h.db.publicDao.replaceCurrentFlyer(
