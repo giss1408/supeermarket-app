@@ -932,5 +932,11 @@
   "webStorageOtherTab": "L'application est déjà ouverte dans un autre onglet. Fermez-le, puis rechargez cette page.",
   "@webStorageOtherTab": {
     "description": "Web: stockage non partageable, deuxième onglet."
-  }
+  },
+  "actionHome": "Accueil",
+  "@actionHome": {},
+  "cardBrightnessHint": "Augmentez la luminosité de votre écran.",
+  "@cardBrightnessHint": {},
+  "storesLocationBrowserHelp": "Autorisez la localisation pour ce site dans les réglages de votre navigateur.",
+  "@storesLocationBrowserHelp": {}
 }

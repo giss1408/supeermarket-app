@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supermarket_app/core/device/platform_support.dart';
 import 'package:supermarket_app/core/router/routes.dart';
 import 'package:supermarket_app/core/sync/refresh_outcome.dart';
 import 'package:supermarket_app/features/card/data/card_repository.dart';
@@ -48,6 +49,22 @@ void main() {
     await t.pumpWidget(const SizedBox());
     expect(env.screen.calls, ['restore', 'awake:false']);
   });
+
+  for (final canBoost in [true, false]) {
+    screenTest(
+        'asks_for_brightness_only_where_the_app_cannot_raise_it_$canBoost',
+        (t) async {
+      final env = await AccountEnv.create(t,
+          overrides: [canBoostBrightnessProvider.overrideWithValue(canBoost)]);
+      await env.signIn(1);
+      await env.real(
+          () => env.h.db.cardDao.setCard('0419095719373', '0419095719373'));
+      env.h.http.on('GET', '/api/v1/me/card', offline());
+      await env.pump(t, initial: Routes.card);
+      expect(find.text('Augmentez la luminosité de votre écran.'),
+          canBoost ? findsNothing : findsOneWidget);
+    });
+  }
 
   screenTest('no_cache_shows_error_with_retry_then_the_card', (t) async {
     final env = await AccountEnv.create(t);

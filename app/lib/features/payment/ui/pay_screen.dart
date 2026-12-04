@@ -6,6 +6,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/ui/date_format_fr.dart';
 import '../../../core/ui/empty_state.dart';
 import '../../../core/ui/error_view.dart';
+import '../../../core/ui/home_leading.dart';
 import '../../../core/ui/skeleton.dart';
 import '../../../core/util/clock.dart';
 import '../state/payment_controller.dart';
@@ -85,7 +86,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.payTitle)),
+      appBar: AppBar(leading: homeLeading(context), title: Text(l.payTitle)),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(

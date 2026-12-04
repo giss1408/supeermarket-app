@@ -81,6 +81,18 @@ Future<void> tapTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  for (final path in [Routes.card, Routes.pay]) {
+    testWidgets('$path opened directly offers the way home', (t) async {
+      final h = await pumpApp(t);
+      h.router(t).go(path);
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.byTooltip('Accueil'));
+      await t.pumpAndSettle();
+      expect(find.byType(OffersHomeScreen), findsOneWidget);
+    });
+  }
+
   group('tabs', () {
     testWidgets('four French tabs in order, initial tab Offres', (t) async {
       final h = await pumpApp(t);

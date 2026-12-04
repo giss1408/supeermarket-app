@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supermarket_app/core/db/app_database.dart';
 import 'package:supermarket_app/core/db/database_provider.dart';
+import 'package:supermarket_app/core/device/platform_support.dart';
 import 'package:supermarket_app/core/location/location_service.dart';
 import 'package:supermarket_app/core/remote_config.dart';
 import 'package:supermarket_app/core/router/routes.dart';
@@ -85,6 +86,7 @@ class H {
   Widget app(
       {String initial = '/',
       double textScale = 1,
+      bool canOpenSettings = true,
       Set<String> off = const {}}) {
     final router = GoRouter(
       initialLocation: initial,
@@ -111,6 +113,7 @@ class H {
         clockProvider.overrideWithValue(() => now),
         locationServiceProvider.overrideWithValue(loc),
         urlOpenerProvider.overrideWithValue(opener),
+        canOpenSettingsProvider.overrideWithValue(canOpenSettings),
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
@@ -194,6 +197,19 @@ void main() {
     await tester.tap(find.text('Ouvrir les réglages'));
     await settle(tester);
     expect(h.loc.settingsOpened, 1);
+  });
+
+  storesTest('in a browser a refused location explains what to do',
+      (tester) async {
+    final h = H(location: const Denied(permanent: true));
+    await tester.runAsync(() => h.repo.refresh());
+    await tester.pumpWidget(h.app(canOpenSettings: false));
+    await settle(tester);
+    expect(
+        find.text(
+            'Autorisez la localisation pour ce site dans les réglages de votre navigateur.'),
+        findsOneWidget);
+    expect(find.text('Ouvrir les réglages'), findsNothing);
   });
 
   storesTest('search is accent-insensitive; badge follows the clock',

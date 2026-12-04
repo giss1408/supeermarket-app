@@ -3,6 +3,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/device/platform_support.dart';
 import '../../../core/errors/app_error.dart';
 import '../../../core/errors/error_mapper.dart';
 import '../../../core/location/location_service.dart';
@@ -180,6 +181,8 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
     final controller = ref.read(storesListControllerProvider.notifier);
     final needsSettings = location is ServiceDisabled ||
         (location is Denied && location.permanent);
+    // A browser has no settings page the app can open: say where to look.
+    final explainOnly = needsSettings && !ref.watch(canOpenSettingsProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Card(
@@ -210,19 +213,25 @@ class _StoresScreenState extends ConsumerState<StoresScreen> {
                   ),
                 ],
               ),
-              TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: s.locating
-                    ? null
-                    : needsSettings
-                        ? controller.openSettings
-                        : () => controller.locate(prompt: true),
-                child: Text(
-                  needsSettings
-                      ? l.storesLocationSettings
-                      : l.storesLocationAllow,
+              if (explainOnly)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 4, end: 12),
+                  child: Text(l.storesLocationBrowserHelp),
+                )
+              else
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: s.locating
+                      ? null
+                      : needsSettings
+                          ? controller.openSettings
+                          : () => controller.locate(prompt: true),
+                  child: Text(
+                    needsSettings
+                        ? l.storesLocationSettings
+                        : l.storesLocationAllow,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

@@ -58,15 +58,17 @@ Map<String, dynamic> meCardFixture() => jsonDecode(
 /// REAL zone: futures made inside the widget tester's fake zone never complete
 /// unless pumped. Hence [AccountEnv.create] and [real].
 class AccountEnv {
-  AccountEnv._(this._tester) {
+  AccountEnv._(this._tester, [List<Override> overrides = const []]) {
     h = createAuthHarness(overrides: [
       screenControllerProvider.overrideWithValue(screen),
       syncCoordinatorProvider.overrideWithValue(sync),
+      ...overrides,
     ]);
   }
 
-  static Future<AccountEnv> create(WidgetTester t) async =>
-      (await t.runAsync(() async => AccountEnv._(t)))!;
+  static Future<AccountEnv> create(WidgetTester t,
+          {List<Override> overrides = const []}) async =>
+      (await t.runAsync(() async => AccountEnv._(t, overrides)))!;
 
   /// For plain `test()` bodies, where no fake zone exists.
   static AccountEnv plain() => AccountEnv._(null);

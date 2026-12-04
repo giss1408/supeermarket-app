@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/auth/session_controller.dart';
+import '../../../core/device/platform_support.dart';
 import '../../../core/device/screen_controller.dart';
+import '../../../core/ui/home_leading.dart';
 import '../../../core/errors/app_error.dart';
 import '../../../core/router/sign_in_gate.dart';
 import '../../../core/sync/refresh_outcome.dart';
@@ -36,7 +38,7 @@ class CardScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     if (ref.watch(sessionProvider) is! SignedIn) {
       return Scaffold(
-        appBar: AppBar(title: Text(l.cardTitle)),
+        appBar: AppBar(leading: homeLeading(context), title: Text(l.cardTitle)),
         body: EmptyState(
           icon: Icons.card_membership_outlined,
           title: l.cardSignInPrompt,
@@ -119,6 +121,7 @@ class _SignedInCardState extends ConsumerState<_SignedInCard>
         number: row.number,
         value: row.barcodeValue,
         qr: _qr,
+        askForBrightness: !ref.watch(canBoostBrightnessProvider),
         onMode: (qr) => setState(() => _qr = qr),
       );
     } else if (card.hasError || (!_refreshing && _error != null)) {
@@ -130,7 +133,7 @@ class _SignedInCardState extends ConsumerState<_SignedInCard>
       body = const _CardSkeleton();
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l.cardTitle)),
+      appBar: AppBar(leading: homeLeading(context), title: Text(l.cardTitle)),
       body: SafeArea(child: body),
     );
   }
@@ -159,12 +162,14 @@ class _CardBody extends StatelessWidget {
     required this.value,
     required this.qr,
     required this.onMode,
+    required this.askForBrightness,
   });
 
   final String number;
   final String value;
   final bool qr;
   final ValueChanged<bool> onMode;
+  final bool askForBrightness;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +256,14 @@ class _CardBody extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge,
           ),
+          if (askForBrightness) ...[
+            const SizedBox(height: 8),
+            Text(
+              l.cardBrightnessHint,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
         ],
       ),
     );
