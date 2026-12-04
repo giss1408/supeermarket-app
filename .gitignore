@@ -24,3 +24,6 @@ app/ios/Pods/
 app/android/local.properties
 app/android/.gradle/
 .env.platform
+
+# built by app/tool/build_web.sh
+app/web/drift_worker.js*
