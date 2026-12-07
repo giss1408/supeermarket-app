@@ -145,3 +145,40 @@ jobs:
             echo "::warning::build attempt $attempt failed"; sleep 90
           done
           exit 1
+
+  # On main only: the images that platform/infra/scripts/deploy.sh pulls (ghcr.io/<owner>/supermarket-{backend,site}:<commit>).
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, docker, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BACKEND_IMAGE: ghcr.io/giss1408/supermarket-backend:${{ github.sha }}
+      SITE_IMAGE: ghcr.io/giss1408/supermarket-site:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: supermarket
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/regisse-platform
+          path: platform
+          token: ${{ secrets.PLATFORM_READ_TOKEN || github.token }}
+      - name: Build
+        run: |
+          label="org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+          docker build -t "$BACKEND_IMAGE" -f supermarket/backend/Dockerfile.platform --build-context kit=platform/kit --label "$label" supermarket/backend
+          docker build -t "$SITE_IMAGE" -f supermarket/app/Dockerfile.web --label "$label" supermarket/app
+      - name: No settings file or key inside
+        run: |
+          platform/infra/scripts/check-image.sh "$BACKEND_IMAGE"
+          platform/infra/scripts/check-image.sh "$SITE_IMAGE"
+      - name: Publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$BACKEND_IMAGE"
+          docker push "$SITE_IMAGE"

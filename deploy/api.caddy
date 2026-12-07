@@ -7,8 +7,8 @@ http://supermarket-api.localhost {
 	request_body {
 		max_size 6MB
 	}
-	# Private routes (called by the auth service over the private network) are not published on the public hostname.
-	@private path /internal/* /api/internal/*
+	# Private routes (called by the auth service, and /metrics scraped by the monitoring agent, over the private network) are not published on the public hostname.
+	@private path /internal/* /api/internal/* /metrics /metrics/*
 	respond @private 404
 
 	# Uploaded images: the API does not serve files; the site container reads the same volume.
