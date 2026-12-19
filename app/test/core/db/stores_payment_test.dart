@@ -3,7 +3,9 @@ import 'package:supermarket_app/core/db/app_database.dart';
 
 import 'test_db.dart';
 
-PaymentMethodRow pm(String provider) => PaymentMethodRow(
+PaymentMethodRow pm(String provider, {int shop = 1}) => PaymentMethodRow(
+      retailerId: shop,
+      retailerName: 'Shop $shop',
       provider: provider,
       phoneNumber: '+225',
       displayName: provider,
@@ -75,6 +77,15 @@ void main() {
     expect(s?.store.id, 1);
     expect(s?.hours.map((h) => h.weekday), [0, 3, 5]);
     expect(await db.storesDao.watchStore(99).first, isNull);
+  });
+
+  test('two shops keep their own number for the same provider', () async {
+    final db = createTestDb();
+    addTearDown(db.close);
+    await db.paymentDao
+        .replaceMethods([pm('wave', shop: 2), pm('wave', shop: 1)]);
+    final rows = await db.paymentDao.watchMethods().first;
+    expect(rows.map((r) => r.retailerName), ['Shop 1', 'Shop 2']);
   });
 
   test('replaceMethods deletes methods missing from the new list', () async {

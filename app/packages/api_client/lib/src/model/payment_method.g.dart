@@ -13,9 +13,17 @@ PaymentMethod _$PaymentMethodFromJson(Map<String, dynamic> json) =>
       ($checkedConvert) {
         $checkKeys(
           json,
-          requiredKeys: const ['provider', 'phone_number', 'updated_at'],
+          requiredKeys: const [
+            'retailer_id',
+            'retailer_name',
+            'provider',
+            'phone_number',
+            'updated_at'
+          ],
         );
         final val = PaymentMethod(
+          retailerId: $checkedConvert('retailer_id', (v) => (v as num).toInt()),
+          retailerName: $checkedConvert('retailer_name', (v) => v as String),
           provider: $checkedConvert(
               'provider',
               (v) => $enumDecode(_$ProviderEnumEnumMap, v,
@@ -29,6 +37,8 @@ PaymentMethod _$PaymentMethodFromJson(Map<String, dynamic> json) =>
         return val;
       },
       fieldKeyMap: const {
+        'retailerId': 'retailer_id',
+        'retailerName': 'retailer_name',
         'phoneNumber': 'phone_number',
         'displayName': 'display_name',
         'updatedAt': 'updated_at'
@@ -37,6 +47,8 @@ PaymentMethod _$PaymentMethodFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$PaymentMethodToJson(PaymentMethod instance) =>
     <String, dynamic>{
+      'retailer_id': instance.retailerId,
+      'retailer_name': instance.retailerName,
       'provider': _$ProviderEnumEnumMap[instance.provider]!,
       'phone_number': instance.phoneNumber,
       if (instance.displayName case final value?) 'display_name': value,

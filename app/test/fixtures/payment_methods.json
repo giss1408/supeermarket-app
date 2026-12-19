@@ -3,6 +3,8 @@
     "previous": null,
     "results": [
         {
+            "retailer_id": 1,
+            "retailer_name": "Supermarché Démo",
             "provider": "mtn_momo",
             "phone_number": "+2250500000003",
             "display_name": "MTN MoMo",
@@ -10,6 +12,8 @@
             "updated_at": "2026-10-29T20:10:13.725480Z"
         },
         {
+            "retailer_id": 1,
+            "retailer_name": "Supermarché Démo",
             "provider": "orange_money",
             "phone_number": "+2250700000002",
             "display_name": "Orange Money",
@@ -17,6 +21,8 @@
             "updated_at": "2026-10-29T20:10:13.711316Z"
         },
         {
+            "retailer_id": 1,
+            "retailer_name": "Supermarché Démo",
             "provider": "wave",
             "phone_number": "+2250100000001",
             "display_name": "Wave",

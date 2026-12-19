@@ -111,6 +111,8 @@ class PaymentRepository {
       return null;
     }
     return PaymentMethodRow(
+      retailerId: item['retailer_id'] as int,
+      retailerName: item['retailer_name'] as String,
       provider: provider,
       phoneNumber: item['phone_number'] as String,
       displayName: (item['display_name'] as String?) ?? '',

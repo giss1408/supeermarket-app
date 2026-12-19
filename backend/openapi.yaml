@@ -2366,6 +2366,12 @@ components:
     PaymentMethod:
       type: object
       properties:
+        retailer_id:
+          type: integer
+          readOnly: true
+        retailer_name:
+          type: string
+          readOnly: true
         provider:
           $ref: '#/components/schemas/ProviderEnum'
         phone_number:
@@ -2384,6 +2390,8 @@ components:
       required:
       - phone_number
       - provider
+      - retailer_id
+      - retailer_name
       - updated_at
     Product:
       type: object

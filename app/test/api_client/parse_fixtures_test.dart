@@ -34,6 +34,8 @@ void main() {
 
     test('payment provider', () {
       final method = PaymentMethod.fromJson({
+        'retailer_id': 1,
+        'retailer_name': 'Chez Awa',
         'provider': 'moov_money',
         'phone_number': '+2250102030405',
         'updated_at': '2026-11-01T10:00:00Z',

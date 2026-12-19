@@ -9,7 +9,7 @@ import '../../../core/ui/date_format_fr.dart';
 import '../../../core/ui/payment_provider.dart';
 import '../../../core/util/clock.dart';
 
-/// One mobile-money number: provider (plain text), number in large type,
+/// One mobile-money number: shop, provider (plain text), number in large type,
 /// the admin's instructions and a button that copies the number ONLY.
 class ProviderCard extends ConsumerWidget {
   const ProviderCard({super.key, required this.method});
@@ -58,12 +58,18 @@ class ProviderCard extends ConsumerWidget {
           children: [
             Semantics(
               container: true,
-              label: l.paySemantics(name, number.spoken, instructions),
+              label: '${method.retailerName}. '
+                  '${l.paySemantics(name, number.spoken, instructions)}',
               excludeSemantics: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: theme.textTheme.titleLarge),
+                  Text(
+                    method.retailerName,
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  Text(name, style: theme.textTheme.titleMedium),
                   if (method.displayName.isNotEmpty &&
                       method.displayName != name)
                     Text(
