@@ -6,7 +6,15 @@ from tests.factories import PaymentMethodFactory, RetailerFactory
 pytestmark = pytest.mark.django_db
 
 URL = "/api/v1/payment-methods"
-FIELDS = {"retailer_id", "retailer_name", "provider", "phone_number", "display_name", "instructions", "updated_at"}
+FIELDS = {
+    "retailer_id",
+    "retailer_name",
+    "provider",
+    "phone_number",
+    "display_name",
+    "instructions",
+    "updated_at",
+}
 
 
 def test_public_lists_only_active_methods():

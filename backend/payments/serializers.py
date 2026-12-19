@@ -22,7 +22,15 @@ class PaymentMethodSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PaymentMethod
-        fields = ["retailer_id", "retailer_name", "provider", "phone_number", "display_name", "instructions", "updated_at"]
+        fields = [
+            "retailer_id",
+            "retailer_name",
+            "provider",
+            "phone_number",
+            "display_name",
+            "instructions",
+            "updated_at",
+        ]
 
 
 def _to_drf(exc: DjangoValidationError) -> serializers.ValidationError:
