@@ -1,12 +1,20 @@
 import pytest
 from rest_framework.test import APIClient
 
-from tests.factories import PaymentMethodFactory
+from tests.factories import PaymentMethodFactory, RetailerFactory
 
 pytestmark = pytest.mark.django_db
 
 URL = "/api/v1/payment-methods"
-FIELDS = {"provider", "phone_number", "display_name", "instructions", "updated_at"}
+FIELDS = {
+    "retailer_id",
+    "retailer_name",
+    "provider",
+    "phone_number",
+    "display_name",
+    "instructions",
+    "updated_at",
+}
 
 
 def test_public_lists_only_active_methods():
@@ -57,3 +65,18 @@ def test_public_writes_are_405_in_standard_shape(method):
     assert res.status_code == 405
     assert res.json()["code"] == "method_not_allowed"
     assert set(res.json()) == {"code", "detail", "fields"}
+
+
+def test_public_names_the_shop_behind_each_number():
+    # Two shops use the same provider: the customer must be able to tell their numbers apart.
+    a = PaymentMethodFactory(provider="wave", retailer=RetailerFactory(name="Chez Awa"))
+    b = PaymentMethodFactory(
+        provider="wave",
+        phone_number="+2250100000009",
+        retailer=RetailerFactory(name="Marché Kofi"),
+    )
+    rows = APIClient().get(URL).json()["results"]
+    assert {(r["retailer_id"], r["retailer_name"], r["phone_number"]) for r in rows} == {
+        (a.retailer_id, "Chez Awa", a.phone_number),
+        (b.retailer_id, "Marché Kofi", b.phone_number),
+    }

@@ -11,15 +11,15 @@ class PaymentDao extends DatabaseAccessor<AppDatabase> with _$PaymentDaoMixin {
 
   Future<void> replaceMethods(List<PaymentMethodRow> methods) =>
       transaction(() async {
-        final providers = methods.map((m) => m.provider).toList();
-        await (delete(paymentMethods)
-              ..where((t) => t.provider.isNotIn(providers)))
-            .go();
-        await batch(
-            (b) => b.insertAllOnConflictUpdate(paymentMethods, methods));
+        await delete(paymentMethods).go();
+        await batch((b) => b.insertAll(paymentMethods, methods));
       });
 
-  Stream<List<PaymentMethodRow>> watchMethods() =>
-      (select(paymentMethods)..orderBy([(t) => OrderingTerm.asc(t.provider)]))
-          .watch();
+  Stream<List<PaymentMethodRow>> watchMethods() => (select(paymentMethods)
+        ..orderBy([
+          (t) => OrderingTerm.asc(t.retailerName),
+          (t) => OrderingTerm.asc(t.retailerId),
+          (t) => OrderingTerm.asc(t.provider),
+        ]))
+      .watch();
 }

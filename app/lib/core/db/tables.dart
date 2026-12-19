@@ -99,6 +99,10 @@ class OpeningHours extends Table {
 
 @DataClassName('PaymentMethodRow')
 class PaymentMethods extends Table {
+  /// Whose number this is: several shops share the server.
+  IntColumn get retailerId => integer()();
+  TextColumn get retailerName => text()();
+
   /// `wave | orange_money | mtn_momo`.
   TextColumn get provider => text()();
   TextColumn get phoneNumber => text()();
@@ -109,7 +113,7 @@ class PaymentMethods extends Table {
   TextColumn get updatedAt => text()();
 
   @override
-  Set<Column> get primaryKey => {provider};
+  Set<Column> get primaryKey => {retailerId, provider};
 }
 
 @DataClassName('ShoppingListRow')

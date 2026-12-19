@@ -5,8 +5,8 @@ import 'package:supermarket_app/core/db/app_database.dart';
 import 'test_db.dart';
 
 void main() {
-  test('schemaVersion is 2', () {
-    expect(createTestDb().schemaVersion, 2);
+  test('schemaVersion is 3', () {
+    expect(createTestDb().schemaVersion, 3);
   });
 
   test('row and companion classes carry the expected names', () {
@@ -18,6 +18,8 @@ void main() {
       store(1),
       const OpeningHoursRow(storeId: 1, weekday: 0, opens: 'a', closes: 'b'),
       const PaymentMethodRow(
+          retailerId: 1,
+          retailerName: 'r',
           provider: 'wave',
           phoneNumber: '',
           displayName: '',

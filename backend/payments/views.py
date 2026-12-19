@@ -20,7 +20,9 @@ class PaymentMethodListView(PublicReadMixin, ListAPIView):
     ordering = ("provider", "id")
 
     def get_queryset(self) -> QuerySet[PaymentMethod]:
-        return active_retailer_only(PaymentMethod.objects.filter(is_active=True))
+        return active_retailer_only(
+            PaymentMethod.objects.filter(is_active=True).select_related("retailer")
+        )
 
 
 class PaymentMethodStaffViewSet(StaffViewSet):

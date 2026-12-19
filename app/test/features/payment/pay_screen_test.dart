@@ -25,8 +25,16 @@ import '../../support/fake_session_controller.dart';
 const warning =
     'Ces numéros sont peut-être périmés. Confirmez le numéro à la caisse avant de payer.';
 
-PaymentMethodRow row(String provider, String number, {String name = ''}) =>
+PaymentMethodRow row(
+  String provider,
+  String number, {
+  String name = '',
+  int shop = 1,
+  String shopName = 'Chez Awa',
+}) =>
     PaymentMethodRow(
+      retailerId: shop,
+      retailerName: shopName,
       provider: provider,
       phoneNumber: number,
       displayName: name,
@@ -164,6 +172,25 @@ void main() {
     expect(find.text("Vérifié aujourd'hui à 14:32"), findsOneWidget);
     expect(find.text('Mis à jour le 3 nov.'), findsNWidgets(3));
     expect(find.text(warning), findsNothing);
+  });
+
+  payTest('two_shops_with_the_same_provider_both_show_under_their_name',
+      (t) async {
+    final s = Setup()
+      ..repo.serverList = [
+        row('wave', '+2250100000001'),
+        row('wave', '+2250100000009', shop: 2, shopName: 'Marché Kofi'),
+      ];
+    await s.pump(t);
+    for (final (shop, number) in [
+      ('Chez Awa', '01 00 00 00 01'),
+      ('Marché Kofi', '01 00 00 00 09'),
+    ]) {
+      final card =
+          find.ancestor(of: find.text(number), matching: find.byType(Card));
+      expect(
+          find.descendant(of: card, matching: find.text(shop)), findsOneWidget);
+    }
   });
 
   payTest('failed_refresh_with_cache_shows_cache_and_warning', (t) async {

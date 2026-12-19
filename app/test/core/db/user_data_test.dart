@@ -197,6 +197,8 @@ void main() {
     ]);
     await db.paymentDao.replaceMethods([
       const PaymentMethodRow(
+        retailerId: 1,
+        retailerName: 'r',
         provider: 'wave',
         phoneNumber: '+225',
         displayName: 'Wave',

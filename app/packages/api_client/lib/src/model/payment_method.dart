@@ -17,12 +17,28 @@ part 'payment_method.g.dart';
 class PaymentMethod {
   /// Returns a new [PaymentMethod] instance.
   PaymentMethod({
+    required this.retailerId,
+    required this.retailerName,
     required this.provider,
     required this.phoneNumber,
     this.displayName,
     this.instructions,
     required this.updatedAt,
   });
+
+  @JsonKey(
+    name: r'retailer_id',
+    required: true,
+    includeIfNull: false,
+  )
+  final int retailerId;
+
+  @JsonKey(
+    name: r'retailer_name',
+    required: true,
+    includeIfNull: false,
+  )
+  final String retailerName;
 
   @JsonKey(
     name: r'provider',
@@ -64,6 +80,8 @@ class PaymentMethod {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PaymentMethod &&
+          other.retailerId == retailerId &&
+          other.retailerName == retailerName &&
           other.provider == provider &&
           other.phoneNumber == phoneNumber &&
           other.displayName == displayName &&
@@ -72,6 +90,8 @@ class PaymentMethod {
 
   @override
   int get hashCode =>
+      retailerId.hashCode +
+      retailerName.hashCode +
       provider.hashCode +
       phoneNumber.hashCode +
       displayName.hashCode +

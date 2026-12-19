@@ -16,9 +16,21 @@ from .validators import normalize_ci_phone
 
 
 class PaymentMethodSerializer(serializers.ModelSerializer):
+    # Several shops share the server: a customer must see whose number she is paying.
+    retailer_id = serializers.IntegerField(read_only=True)
+    retailer_name = serializers.CharField(source="retailer.name", read_only=True)
+
     class Meta:
         model = PaymentMethod
-        fields = ["provider", "phone_number", "display_name", "instructions", "updated_at"]
+        fields = [
+            "retailer_id",
+            "retailer_name",
+            "provider",
+            "phone_number",
+            "display_name",
+            "instructions",
+            "updated_at",
+        ]
 
 
 def _to_drf(exc: DjangoValidationError) -> serializers.ValidationError:

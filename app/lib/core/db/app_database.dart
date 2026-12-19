@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   late final OutboxDao outboxDao = OutboxDao(this);
 
@@ -56,6 +56,15 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(products, products.sizeQuantity);
             await m.addColumn(products, products.sizeUnit);
             await m.addColumn(flyers, flyers.isNext);
+          }
+          if (from < 3) {
+            // Numbers cached without their shop cannot be told apart: drop them, and the
+            // "last checked" mark with them, until the next refresh.
+            await m.deleteTable(paymentMethods.actualTableName);
+            await m.createTable(paymentMethods);
+            await (delete(syncMeta)
+                  ..where((t) => t.key.equals(keys.paymentLastChecked)))
+                .go();
           }
         },
         beforeOpen: (details) async {
